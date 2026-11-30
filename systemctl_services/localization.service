@@ -1,12 +1,18 @@
 [Unit]
 Description="bringup ros drivers for basic Husky Localization"
 After=roscore.service sensors.service
-Requires=roscore.service sensors.service
+Requires=roscore.service
+# Wants, not Requires: a restart of sensors must not restart localization.
+Wants=sensors.service
 
 [Service]
 Type=simple
-#ExecStartPre=/bin/bash -c "until rosnode list &>/dev/null; do sleep 2; done" # Wait until roscore is ready
-ExecStart=/bin/bash -c "echo '[localization.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[localization.service] Run Husky ROS Localization manager'; /opt/ros/noetic/bin/roslaunch --wait husky_manager localization_manager.launch"
+ExecStart=/bin/bash -c "echo '[localization.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[localization.service] Run Husky ROS Localization manager'; exec /opt/ros/noetic/bin/roslaunch --wait husky_manager localization_manager.launch"
+
+# roslaunch exits 0 when a required node dies (e.g. serial device lost),
+# so restart on any exit; a manual 'systemctl stop' is not restarted.
+Restart=always
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target

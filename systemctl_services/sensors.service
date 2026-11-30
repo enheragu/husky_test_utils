@@ -1,12 +1,22 @@
 [Unit]
 Description="bringup ros drivers for basic Husky sensors"
-After=roscore.service husky_base.service
-Requires=roscore.service husky_base.service
+After=roscore.service husky_base.service nic_tuning.service ptp_cameras_lidar.service
+Requires=roscore.service
+# Wants, not Requires: a restart of husky_base must not restart the sensors.
+# Ouster needs the PTP grandmaster on enp2s0 when it (re)initialises
+Wants=husky_base.service nic_tuning.service ptp_cameras_lidar.service
 
 [Service]
 Type=simple
-#ExecStartPre=/bin/bash -c "until rosnode list &>/dev/null; do sleep 2; done" # Wait until roscore is ready
-ExecStart=/bin/bash -c "echo '[sensors.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[sensors.service] Run Husky ROS LIDAR/GPS/IMU sensors'; /opt/ros/noetic/bin/roslaunch --wait husky_manager sensors_manager.launch"
+# The Ouster boots slower than the OBC after a cold power-on: wait for its API
+# (max 180 s, then start without it).
+ExecStartPre=/home/administrator/eeha/test_utils/scripts/system/wait_ouster.sh
+TimeoutStartSec=240
+# The Ouster nodes respawn on their own (husky_manager docs/ouster_driver.md);
+# always, not on-failure: roslaunch also exits 0 (e.g. the master went away).
+Restart=always
+RestartSec=10
+ExecStart=/bin/bash -c "echo '[sensors.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[sensors.service] Run Husky ROS LIDAR/GPS/IMU sensors'; exec /opt/ros/noetic/bin/roslaunch --wait husky_manager sensors_manager.launch"
 
 # Allow graceful shutdown - Ouster need time to close properly
 TimeoutStopSec=45

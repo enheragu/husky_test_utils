@@ -1,0 +1,6 @@
+[Unit]
+Description=Delete old ROS log folders and empty oversized ROS logs
+
+[Service]
+Type=oneshot
+ExecStart=/home/administrator/eeha/test_utils/scripts/system/clean_ros_logs.sh

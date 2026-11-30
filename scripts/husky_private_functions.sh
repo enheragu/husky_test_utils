@@ -2,15 +2,25 @@
 
 source $HUSKY_SETUP_SCRIPT_PATH/log_utils.sh
 
+## Serial port of a USB adapter, from its stable /dev/serial/by-id name.
+# A missing adapter is never replaced by another tty: that would make a driver
+# open (and reconfigure) another device's port, e.g. the base MCU's. The
+# variable then holds the by-id path itself, so the driver fails on it and the
+# error names the missing device.
+function _husky_serial_port() {  # <variable> <device> <by-id path>
+	local port
+	port=$(readlink -e "$3")
+	if [ -z "$port" ]; then
+		print_warn "$2 serial adapter not found: $3"
+		port=$3
+	fi
+	export "$1=$port"
+}
+
 ## Get IP in eno1 adapter (cisco router)
 function _husky_get_ip() {
 	## Setup base (wheel...) serial port
-	# export HUSKY_PORT="/dev/$(dmesg | grep "tty" | sed -En 's/.*usb 1-[0-9]: pl2303 converter now attached to (port:)?((ttyUSB[0-9])).*/\2/p')"
-	export HUSKY_PORT="$(readlink -f /dev/serial/by-id/usb-Prolific_Technology_Inc._USB-Serial_Controller_D-if00-port0 2>/dev/null)"
-
-	if [ -z "$HUSKY_PORT" ]; then
-		export HUSKY_PORT="/dev/ttyUSB0"
-	fi
+	_husky_serial_port HUSKY_PORT "Husky base (MCU)" /dev/serial/by-id/usb-Prolific_Technology_Inc._USB-Serial_Controller_D-if00-port0
 
 
 	## Setup OBC own IP
@@ -23,22 +33,11 @@ function _husky_get_ip() {
 
 ## Get ttyUSB port in which IMU is connected
 function _husky_get_imu_port() {
-	# export IMU_PORT="/dev/$(dmesg | grep "tty" | sed -En 's/.*usb 1-[0-9]: FTDI USB Serial Device converter now attached to (port:)?((ttyUSB[0-9])).*/\2/p')"
-
-    local port
-    port=$(readlink -f /dev/serial/by-id/usb-FTDI_TTL232R-3V3_FTCEUT0Q-if00-port0 2>/dev/null)
-    
-	[ -z "$port" ] && port="/dev/ttyUSB0"
-    export IMU_PORT="$port"
+	_husky_serial_port IMU_PORT "UM7 IMU" /dev/serial/by-id/usb-FTDI_TTL232R-3V3_FTCEUT0Q-if00-port0
 }
 
 function _husky_get_dht22_port() {
-	# export DHT22_PORT="/dev/$(dmesg | grep "tty" | sed -En 's/.*usb 1-[0-9]: ch341-uart converter now attached to (port:)?((ttyUSB[0-9])).*/\2/p')"
-    local port
-    port=$(readlink -f /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0 2>/dev/null)
-    
-	[ -z "$port" ] && port="/dev/ttyUSB0"
-    export DHT22_PORT="$port"
+	_husky_serial_port DHT22_PORT "DHT22 (ESP8266)" /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
 }
 
 ## IP and port configuration
@@ -77,19 +76,32 @@ function _husky_check_setup() {
 	fi
 }
 
-## Sychronize time of the internal clock of the Ouster with the OBC time
-function _husky_lidar_sync_time() {
-	CHECK_FILE="/tmp/.husky_lidar_synced_true.check"
-	if [[ -f $CHECK_FILE ]]
-	then
-		print_green "LIDAR was already synced."
+## Report the PTP state (changes nothing): the ptp_phc2sys and ptp_cameras_lidar
+# units, the clock state when PTP started and the Ouster's PTP state and offset.
+function _husky_ptp_status() {
+	local s
+	for s in ptp_phc2sys ptp_cameras_lidar; do
+		if systemctl is-active -q $s; then
+			print_green "$s.service active"
+		else
+			print_warn "$s.service NOT active: run 'sudo systemctl restart ptp_phc2sys ptp_cameras_lidar'"
+		fi
+	done
+	[[ -f /run/husky_time_state ]] && print_info "Clock state at PTP start: $(cat /run/husky_time_state)"
+	local state off
+	read -r state off < <(curl -s -m 2 "http://${HUSKY_LIDAR_IP:-169.254.252.240}/api/v1/time/ptp" 2>/dev/null | python3 -c '
+import json, sys
+try:
+    d = json.load(sys.stdin); print(d["port_data_set"]["port_state"], int(d["current_data_set"]["offset_from_master"]))
+except Exception: print("unreachable", 0)')
+	if [[ "$state" == unreachable ]]; then
+		print_warn "Ouster PTP state not reachable"
+	elif [[ "$state" != SLAVE ]]; then
+		print_warn "Ouster PTP port state: $state (not locked)"
+	elif (( ${off#-} < 1000000 )); then
+		print_green "Ouster PTP port state: SLAVE (locked to grandmaster, offset $off ns)"
 	else
-		print_green "Synchronizing LIDAR clock with OBC current timestamp."
-		_husky_check_setup
-		
-		sudo systemctl daemon-reload
-		sudo systemctl restart ptp4l
-		touch $CHECK_FILE
+		print_warn "Ouster PTP port state: SLAVE but $off ns from the grandmaster (ouster_ptp_guard resyncs it if over 1 s)"
 	fi
 }
 

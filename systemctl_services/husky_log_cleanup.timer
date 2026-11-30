@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly cleanup of the ROS logs (husky_log_cleanup.service)
+
+[Timer]
+OnCalendar=hourly
+# Also run after boot when the robot was off at the scheduled time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

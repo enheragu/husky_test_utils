@@ -1,17 +1,16 @@
-# This file should be placed in: /lib/systemd/system/husky_base.service :)
-
 [Unit]
 Description="bringup ros"
-After=roscore.service conky.service
+After=roscore.service
 Requires=roscore.service
-Wants=conky.service
 
 [Service]
 Type=simple
-# Environment="HUSKY_PORT=$HUSKY_PORT"
-# ExecStart=/usr/sbin/ros-start
-# ExecStartPre=/bin/bash -c "until rosnode list &>/dev/null; do sleep 2; done" # wait until roscore is ready
-ExecStart=/bin/bash -c "echo '[husky_base.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[husky_base.service] Run Husky ROS base'; /opt/ros/noetic/bin/roslaunch --wait husky_base base.launch"
+ExecStart=/bin/bash -c "echo '[husky_base.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[husky_base.service] Run Husky ROS base'; exec /opt/ros/noetic/bin/roslaunch --wait husky_base base.launch"
+
+# roslaunch exits 0 when a required node dies (e.g. serial device lost),
+# so restart on any exit; a manual 'systemctl stop' is not restarted.
+Restart=always
+RestartSec=10
 
 [Install]
 WantedBy=multi-user.target

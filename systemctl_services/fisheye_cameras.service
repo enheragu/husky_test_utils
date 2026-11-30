@@ -1,11 +1,17 @@
 [Unit]
 Description="bringup ros drivers for Fisheye cameras in Husky robot"
-After=roscore.service sensors.service
-Requires=roscore.service sensors.service
+After=roscore.service sensors.service nic_tuning.service ptp_cameras_lidar.service
+Requires=roscore.service
+# Wants, not Requires: a restart of sensors must not restart the capture.
+# FLIR locks PTP reliably only if the grandmaster is already up; data disk must be mounted
+Wants=sensors.service nic_tuning.service ptp_cameras_lidar.service
+RequiresMountsFor=/media/administrator/data
 
 [Service]
 Type=simple
-ExecStart=/bin/bash -c "echo '[fisheye_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_cameras.service] Run Husky Fisheye cameras ROS drivers'; husky_launch_fisheye_cameras"
+# Not root: the dataset belongs to the user (group flirimaging for the FLIR SDK).
+User=administrator
+ExecStart=/bin/bash -c "echo '[fisheye_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_cameras.service] Run Husky Fisheye cameras ROS drivers'; exec /bin/bash $$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh fisheye"
 
 # Allow graceful shutdown - cameras need time to close properly
 TimeoutStopSec=45

@@ -84,7 +84,7 @@ function husky_launch_base() {
 
 ## Launch sensosrs interfaces (GPS, LIDAR and IMU)
 function husky_launch_sensors() {
-	_husky_lidar_sync_time
+	_husky_ptp_status
 	_husky_check_setup
 	# roslaunch husky_manager sensors_manager.launch $1
 	sudo systemctl restart sensors.service
@@ -95,18 +95,14 @@ function husky_launch_sensors() {
 function husky_launch_multiespectral_camera() 
 {
 	_husky_check_setup
-	# roslaunch multiespectral_fb multiespectral.launch
-	(roscd multiespectral_acquire && source scripts/launch_multiespectral_with_timestamp.sh)
-	# sudo systemctl restart multiespectral_cameras.service
+	bash "$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh" multiespectral
 }
 
 # Launch both Fisheye cameras
 function husky_launch_fisheye_cameras() 
 {
 	_husky_check_setup
-	# sudo systemctl restart fisheye_cameras.service
-	# roslaunch husky_manager fisheye_cameras.launch
-	(roscd multiespectral_acquire && source scripts/launch_fisheye_with_timestamp.sh)
+	bash "$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh" fisheye
 }
 
 ## Command to compile husky workspace from any path
@@ -125,19 +121,22 @@ function husky_check_sensors()
 
 ## Launch localization integration
 function husky_launch_localization() {
-	_husky_lidar_sync_time
+	_husky_ptp_status
 	_husky_check_setup
 	# roslaunch husky_manager localization_manager.launch
 	sudo systemctl restart localization.service
 }
 
 
-function husky_multiespectral_start_store() {
-	rostopic pub -1 -l /Multiespectral/recording_enabled std_msgs/Bool "data: true" 
+# Recording is owned by each rig's recording_control node (the only publisher of
+# /<rig>/recording_enabled); ask it through its service, never publish the topic.
+function _husky_set_recording() {  # _husky_set_recording <rig> true|false
+	rosservice call "/$1/recording_control/set_recording" "data: $2"
 }
-function husky_multiespectral_stop_store() {
-	rostopic pub -1 -l /Multiespectral/recording_enabled std_msgs/Bool "data: false" 
-}
+function husky_multiespectral_start_store() { _husky_set_recording Multiespectral true; }
+function husky_multiespectral_stop_store()  { _husky_set_recording Multiespectral false; }
+function husky_fisheye_start_store()        { _husky_set_recording Fisheye true; }
+function husky_fisheye_stop_store()         { _husky_set_recording Fisheye false; }
 
 #########################
 ##    DEPRECATED :)    ##

@@ -1,14 +1,18 @@
 [Unit]
-Description=PTP4L Master Mode enp1s0 y enp2s0
-After=network.target
+Description=PTP grandmaster (ptp4l) on enp1s0 (cameras) and enp2s0 (Ouster)
+# Start only once ptp_phc2sys has stamped the PHCs with a trusted clock.
+After=ptp_phc2sys.service
+Wants=ptp_phc2sys.service
 
 [Service]
 Type=simple
-# Ejecuta ptp4l con tu archivo de configuración
-ExecStart=/usr/sbin/ptp4l -f /etc/linuxptp/ptp4l.conf -m
+# Let phc2sys apply its first corrections.
+ExecStartPre=/bin/sleep 3
+# One instance per NIC (separate PHCs). If either dies the unit fails and both restart.
+ExecStart=/bin/bash -c 'C=/home/administrator/eeha/test_utils/config/ptp; /usr/sbin/ptp4l -f $C/ptp4l_enp1s0.conf -m -q & /usr/sbin/ptp4l -f $C/ptp4l_enp2s0.conf -m -q & wait -n; exit 1'
 Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
 
 [Install]
 WantedBy=multi-user.target
-
-

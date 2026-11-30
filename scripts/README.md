@@ -1,6 +1,6 @@
 # Shell Scripts
 
-Shell environment and helper functions for operating the Husky UGV. Sourced automatically from `~/.bashrc` via `husky_setup.sh`.
+Shell environment and helper scripts for operating the Husky UGV. `husky_setup.sh` is sourced from `~/.bashrc` (interactive shells) and by the systemd units.
 
 ## Quick Start
 
@@ -8,54 +8,63 @@ Shell environment and helper functions for operating the Husky UGV. Sourced auto
 # 1. Setup ROS environment (runs automatically on login)
 husky_ros_setup
 
-# 2. Launch sensors (LIDAR, GPS, IMU, DHT22) with PTP time sync
+# 2. (Re)start the sensors (LIDAR, GPS, IMU, DHT22); also reports the PTP state
 husky_launch_sensors
 
-# 3. (optional) Record all active topics
-husky_record_rosbag
+# 3. Live frequency table of the sensor topics
+husky_check_sensors
 ```
 
 ## Main Functions
 
 | Function | Description |
 |----------|-------------|
-| `husky_ros_setup` | Source catkin workspace, export `ROS_MASTER_URI`, mount data disk, set hardware IPs |
+| `husky_ros_setup` | Source the catkin workspace (`~/husky_noetic_ws`), set `ROS_MASTER_URI`/`ROS_HOSTNAME`, mount the data disk, export device addresses and serial ports, bind the F-keys |
 | `husky_launch_base` | Restart `husky_base.service` (motors, teleop, odometry) |
-| `husky_launch_sensors` | Sync LIDAR PTP clock, restart `sensors.service` |
-| `husky_launch_localization` | Restart `localization.service` (dual EKF + NavSat) |
-| `husky_launch_multiespectral_camera` | Launch multiespectral cameras (Basler RGB + FLIR LWIR) |
-| `husky_launch_fisheye_cameras` | Launch fisheye cameras (front + rear Basler) |
-| `husky_check_sensors` | Live frequency table for all sensor topics |
-| `husky_record_rosbag` | Record all currently published topics to a bag file |
+| `husky_launch_sensors` | Report the PTP state, restart `sensors.service` |
+| `husky_launch_localization` | Report the PTP state, restart `localization.service` (dual EKF + NavSat) |
+| `husky_launch_multiespectral_camera` | Run the multiespectral cameras (Basler RGB + FLIR LWIR) in this terminal, as this user, with a timestamped session folder (not through `multiespectral_cameras.service`) |
+| `husky_launch_fisheye_cameras` | Same for the fisheye cameras (front + rear Basler) |
+| `husky_multiespectral_start_store` / `husky_multiespectral_stop_store` | Recording on/off for the Multiespectral rig (calls `/Multiespectral/recording_control/set_recording`) |
+| `husky_fisheye_start_store` / `husky_fisheye_stop_store` | Recording on/off for the Fisheye rig (calls `/Fisheye/recording_control/set_recording`) |
+| `husky_check_sensors` | Live frequency table for all sensor topics (`husky_manager check.launch`) |
+| `husky_make` | Build `~/husky_noetic_ws` (Release) from any folder |
 
-**F-key shortcuts** (terminal): F5=base, F6=sensors, F7=localization, F8=multiespectral, F9=fisheye, F10=sensor check.
+**F-key shortcuts** (interactive terminal only): F5=base, F6=sensors, F7=localization, F8=multiespectral, F9=fisheye, F10=sensor check.
+
+The PTP report (`_husky_ptp_status`) shows whether `ptp_phc2sys` and `ptp_cameras_lidar` are active, the clock state when PTP started and the Ouster's PTP port state (`SLAVE` = locked). It changes nothing.
+
+## Environment
+
+`husky_ros_setup` exports, among others:
+
+| Variable | Value |
+|----------|-------|
+| `HUSKY_LIDAR_IP`, `HUSKY_LIDAR_IP_DEST` | Ouster address, and the enp2s0 address it sends to |
+| `MULTIESPECTRAL_VISIBLE_IP`, `MULTIESPECTRAL_LWIR_IP`, `FRONTAL_FISHEYE_IP`, `REAR_FISHEYE_IP` | GigE camera addresses |
+| `HUSKY_PORT`, `IMU_PORT` (`HUSKY_IMU_PORT`), `DHT22_PORT`, `HUSKY_GPS_PORT` | serial ports of the base MCU, the UM7 IMU, the DHT22 and the GNSS receiver |
+| `HUSKY_URDF_EXTRAS`, `HUSKY_IMU_*`, `HUSKY_LIDAR_XYZ/RPY` | URDF extras and sensor poses |
+
+The USB serial adapters are found by their `/dev/serial/by-id` names. A missing adapter prints a warning and its variable keeps the by-id path, so its driver fails on that path instead of opening another device's port ([docs/services.md](../docs/services.md#serial-adapters)).
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `husky_setup.sh` | Main entry point — sources everything, defines user-facing functions and F-key bindings |
-| `husky_private_functions.sh` | Internal helpers: hardware IP resolution, LIDAR time sync, URDF setup |
+| `husky_private_functions.sh` | Internal helpers: device addresses, serial ports, PTP report, URDF setup |
 | `log_utils.sh` | Logging helpers with color formatting |
-| `husky_conky_monitor.sh` | Launcher for the Conky desktop widgets |
-
-## Verifying LIDAR Time Sync
-
-```sh
-rostopic echo /ouster/points | grep "secs"
-rostopic echo /imu/data | grep "secs"
-```
-
-Both should show timestamps within a few milliseconds of each other.
+| `husky_conky_monitor.sh` | Launcher for the Conky desktop widgets (run by `conky.service`) |
+| `99-remove-linklocal-enp1s0` | Older NetworkManager hook for a stray link-local address on enp1s0, not installed ([docs/network.md](../docs/network.md)) |
+| [install/install_system.sh](install/install_system.sh) | The system installer ([README](../README.md#system-installation)) |
+| [ptp/](ptp/) | `clock_state.sh` (is the clock trustworthy?) and `wait_clock_sync.sh` (used by `ptp_phc2sys.service`), see [docs/time_base.md](../docs/time_base.md) |
+| [system/](system/) | Run by units and the installer: NIC tuning, Ouster route and NetworkManager hook, Ouster wait, ROS log cleanup ([docs/network.md](../docs/network.md), [docs/services.md](../docs/services.md)); `husky_safe_shutdown.sh` to end a capture day ([usage](../systemctl_services/README.md#stopping)) |
+| [acceptance/](acceptance/README.md) | Acceptance tools |
 
 ## GPS Base Station Setup
 
-Use the antenna configuration GUI (see [python/](../python/)) to set the base station coordinates over serial:
+Use the antenna configuration GUI to set the base station coordinates over serial (see [python/](../python/README.md)):
 
 ```sh
-python gui_antena_config.py [--port PORT] [--baudrate BAUDRATE]
+python3 gui_antena_config.py [-p PORT] [-b BAUDRATE]
 ```
-
-## Systemd Services
-
-These functions wrap `systemctl restart` calls. The service files are defined in [systemctl_services/](../systemctl_services/) — see its README for symlink and enable commands.

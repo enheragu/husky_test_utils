@@ -17,6 +17,80 @@
   <gazebo reference="os_sensor">
   </gazebo>
   
+  <!-- Multispectral camera mount: the same 3D-printed part as HITOS (figures from its CAD,
+       as in hitos_setup urdf/hitos_sensors.urdf.xacro). Basler and FLIR side by side, a
+       metal plate on top and the Ouster on the plate, centred by the mount's holes. The
+       mount hangs below the measured os_sensor. A seed for the camera-LiDAR calibration,
+       not a final extrinsic. Details: README.md. -->
+  <xacro:property name="ouster_base_z" value="0.015"/>   <!-- Ouster product base under os_sensor -->
+  <xacro:property name="ouster_plate_z" value="0.005"/>  <!-- metal plate, measured with a tape -->
+  <xacro:property name="optical_rpy" value="-1.5708 0 -1.5708"/>  <!-- body (X fwd) to optical (Z fwd, X right) -->
+  <xacro:property name="mesh_dir" value="file://${'$(optenv HUSKY_URDF_EXTRAS)'.rpartition('/')[0]}/meshes"/>
+
+  <link name="multispectral_top"/>
+  <joint name="ouster_to_multispectral_top" type="fixed">
+    <!-- os_sensor is 5 mm ahead of the mount centre and base + plate above its top face -->
+    <origin xyz="-0.005 0 ${-(ouster_base_z + ouster_plate_z)}" rpy="0 0 0"/>
+    <parent link="os_sensor"/><child link="multispectral_top"/>
+  </joint>
+  <link name="multispectral_base">
+    <visual>  <!-- the mount bracket, CAD model frame: base at model [-60, 0, -30] mm -->
+      <origin xyz="0.060 0 0.030" rpy="0 0 0"/>
+      <geometry><mesh filename="${mesh_dir}/camera_pair_paralel_v2.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="mount_black"><color rgba="0.12 0.12 0.13 1"/></material>
+    </visual>
+  </link>
+  <joint name="multispectral_top_to_base" type="fixed">
+    <origin xyz="0 0 -0.0483" rpy="0 0 0"/>
+    <parent link="multispectral_top"/><child link="multispectral_base"/>
+  </joint>
+  <link name="multispectral_focal_base"/>  <!-- midpoint of the two focal points -->
+  <joint name="multispectral_base_to_focal" type="fixed">
+    <origin xyz="0.035 -0.000525 0.030" rpy="0 0 0"/>
+    <parent link="multispectral_base"/><child link="multispectral_focal_base"/>
+  </joint>
+  <link name="visible_camera_frame">  <!-- Basler acA1600-60gc, origin at its focal point -->
+    <visual>  <!-- manufacturer CAD, lens axis along its +Z: pitch -90 deg points it forward -->
+      <origin xyz="0 0 0" rpy="0 -1.5708 0"/>
+      <geometry><mesh filename="${mesh_dir}/basler_ace_gige.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="basler_grey"><color rgba="0.40 0.40 0.45 1"/></material>
+    </visual>
+  </link>
+  <joint name="focal_to_visible" type="fixed">
+    <origin xyz="0 0.016275 0" rpy="0 0 0"/>
+    <parent link="multispectral_focal_base"/><child link="visible_camera_frame"/>
+  </joint>
+  <link name="visible_camera_optical_frame"/>
+  <joint name="visible_to_optical" type="fixed">
+    <origin xyz="0 0 0" rpy="${optical_rpy}"/>
+    <parent link="visible_camera_frame"/><child link="visible_camera_optical_frame"/>
+  </joint>
+  <link name="lwir_camera_frame">  <!-- FLIR A68, origin at its focal point -->
+    <visual>
+      <geometry><mesh filename="${mesh_dir}/flir_camera.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="flir_grey"><color rgba="0.30 0.30 0.32 1"/></material>
+    </visual>
+  </link>
+  <joint name="focal_to_lwir" type="fixed">
+    <origin xyz="0 -0.016275 0" rpy="0 0 0"/>
+    <parent link="multispectral_focal_base"/><child link="lwir_camera_frame"/>
+  </joint>
+  <link name="lwir_camera_optical_frame"/>
+  <joint name="lwir_to_optical" type="fixed">
+    <origin xyz="0 0 0" rpy="${optical_rpy}"/>
+    <parent link="lwir_camera_frame"/><child link="lwir_camera_optical_frame"/>
+  </joint>
+  <link name="ouster_visual">  <!-- OS1 exterior; its 15 mm base ends at os_sensor (as on HITOS) -->
+    <visual>
+      <origin xyz="0 0 0.0075" rpy="1.5708 0 1.5708"/>
+      <geometry><mesh filename="${mesh_dir}/ouster_exterior.stl" scale="0.001 0.001 0.001"/></geometry>
+      <material name="ouster_alu"><color rgba="0.78 0.78 0.80 1"/></material>
+    </visual>
+  </link>
+  <joint name="ouster_visual_joint" type="fixed">
+    <parent link="os_sensor"/><child link="ouster_visual"/>
+  </joint>
+
   <link name="gps_link"/>
   <joint name="gps_joint" type="fixed">
     <origin xyz="$(optenv HUSKY_GPS_XYZ 0.08 0 0.245)" rpy="$(optenv HUSKY_GPS_RPY 0 0 0)" />

@@ -1,39 +1,67 @@
 # Husky Test Utils
 
-Operational infrastructure for the Clearpath Husky UGV: shell environment setup, desktop monitoring (Conky), systemd service definitions, GPS tools, and URDF extras.
+Operational infrastructure for the Clearpath Husky UGV and its multispectral capture: the system configuration of the on-board computer (time base, PTP, sensor network, systemd services, one installer), the shell environment, acceptance tools, the desktop monitor (Conky), GNSS receiver tools and URDF extras.
 
 ## Overview
 
 | Directory | Description |
 |-----------|-------------|
-| [scripts/](scripts/) | Shell functions: ROS workspace setup, hardware IP exports, F-key shortcuts, Conky launcher |
+| [scripts/](scripts/) | Shell environment (`husky_setup.sh`: ROS setup, device addresses and serial ports, F-key shortcuts), the system installer ([install/](scripts/install/)), clock and PTP helpers ([ptp/](scripts/ptp/)), network, boot and shutdown scripts ([system/](scripts/system/)) and the [acceptance tools](scripts/acceptance/) |
+| [systemctl_services/](systemctl_services/) | systemd units of the whole robot software stack |
+| [config/](config/) | `ptp4l` configuration per sensor NIC, journald limits |
+| [docs/](docs/) | How and why: [time base and PTP](docs/time_base.md), [sensor network](docs/network.md), [system services](docs/services.md), [reading the acceptance results](docs/acceptance.md) |
 | [monitor/](monitor/) | 3 Conky desktop widgets: process status, sensor data, network traffic |
-| [systemctl_services/](systemctl_services/) | 12 systemd service files managing the full robot software stack |
-| [python/](python/) | GPS trajectory parser/visualizer and Harxon antenna serial configuration GUI |
+| [python/](python/) | GNSS tools: TS100 antenna configuration (GUIs and the GNSS time sentences), GPS trajectory parser |
+| [test/](test/) | Tests of the safe-shutdown script |
 | [urdf/](urdf/) | Extra URDF frames (LIDAR + GPS) for the Husky description |
 | [rviz/](rviz/) | Preconfigured RViz layout for map visualization |
 
+## System installation
+
+Everything outside ROS that the capture needs is applied by one idempotent script, run on the robot:
+
+```sh
+sudo bash ~/eeha/test_utils/scripts/install/install_system.sh --check   # report what differs, change nothing
+sudo bash ~/eeha/test_utils/scripts/install/install_system.sh           # apply what differs (asks first)
+```
+
+| item | what it does |
+|------|--------------|
+| units | links the units of [systemctl_services/](systemctl_services/) into `/etc/systemd/system`, enables them (not the camera units, which are started on demand, nor the log cleanup service, which its timer starts), removes links to units that no longer exist, masks the stock linuxptp `ptp4l` and `phc2sys` units |
+| journald | journal size and rate limits |
+| dhcpcd | leaves the sensor NICs enp1s0 and enp2s0 to NetworkManager |
+| enp2s0 | static address 169.254.123.145/16 (the Ouster's destination) |
+| nm-hook | NetworkManager hook that keeps the route to the Ouster |
+| sudoers | husky_manager's NOPASSWD rules (web manager, safe shutdown), validated with `visudo` |
+| chrony | GNSS time as a chrony reference clock (husky_manager), reverted if chrony does not start with it |
+| ouster | Ouster phase lock, saved in the sensor |
+
+Each apply run saves the files it changes and a generated `undo.sh` in `/root/husky_backups/install_<timestamp>/`. The dhcpcd and NetworkManager changes take effect at the next boot; restart the affected services or reboot after an apply. The reasons behind each item are in [docs/](docs/).
+
+Assumed paths: this repository at `/home/administrator/eeha/test_utils` (the units use absolute paths), husky_manager at `/home/administrator/husky_noetic_ws/src/husky_manager`, and `/home/administrator/husky_setup.sh` loading [scripts/husky_setup.sh](scripts/husky_setup.sh) (the units and the acceptance tools source it).
+
+Not done by the installer:
+- `conky.service` is enabled by hand ([systemctl_services/README.md](systemctl_services/README.md#installation)).
+- The TS100 GNSS receiver is configured once with [python/ts100_enable_time_logs.py](python/README.md#ts100_enable_time_logspy); the configuration is saved in the receiver.
+- The OBC's CMOS battery is dead: until it is replaced, the clock is only right once NTP or GNSS corrects it ([docs/time_base.md](docs/time_base.md)).
+
 ## Shell Environment
 
-The entry point is `husky_setup.sh`, sourced from `~/.bashrc`. It sets up the full ROS environment and provides user-facing functions:
+The entry point is `husky_setup.sh`, sourced from `~/.bashrc` and by the systemd units. `husky_ros_setup` sources the catkin workspace, sets the ROS master, mounts the data disk and exports the device addresses and serial ports; the other functions start the parts of the robot. F-key shortcuts in an interactive terminal: F5 base, F6 sensors, F7 localization, F8 multiespectral cameras, F9 fisheye cameras, F10 sensor check. All functions: [scripts/README.md](scripts/README.md).
 
-| Function | Action |
-|----------|--------|
-| `husky_ros_setup` | Source catkin workspace, export `ROS_MASTER_URI`, mount data disk, set hardware IPs |
-| `husky_launch_base` | Restart `husky_base.service` (motors/teleop/odom) |
-| `husky_launch_sensors` | Sync LIDAR PTP, restart `sensors.service` (LIDAR + GPS + IMU + DHT22) |
-| `husky_launch_localization` | Restart `localization.service` (dual EKF + NavSat) |
-| `husky_launch_multiespectral_camera` | Launch multiespectral cameras |
-| `husky_launch_fisheye_cameras` | Launch fisheye cameras |
-| `husky_check_sensors` | Run `check_sensors.py` — live frequency table |
-| `husky_multiespectral_start_store` | Enable recording via ROS topic |
-| `husky_multiespectral_stop_store` | Disable recording |
+## Systemd Services
 
-**F-key shortcuts** (bound in terminal): F5=base, F6=sensors, F7=localization, F8=multiespectral, F9=fisheye, F10=sensor check.
+The robot software runs as systemd units: PTP and NIC tuning, roscore, the Husky base, sensors, localization, the web manager and camera GUIs at boot, and the two camera rigs on demand. Unit list and usage: [systemctl_services/README.md](systemctl_services/README.md); boot order, dependencies, clean stops and logs: [docs/services.md](docs/services.md).
+
+To end a capture day without losing data, run `scripts/system/husky_safe_shutdown.sh` ([usage](systemctl_services/README.md#stopping)).
+
+## Acceptance Tools
+
+[scripts/acceptance/](scripts/acceptance/README.md) checks the whole chain on the robot: a post-boot check of time base, PTP, sensor network and services, a repeatable acceptance capture with a live sensor probe and dataset checks, and a camera respawn test. How to read their results: [docs/acceptance.md](docs/acceptance.md).
 
 ## Conky Desktop Monitor
 
-Three desktop widgets providing at-a-glance system status:
+Three desktop widgets providing at-a-glance system status, started by `conky.service`:
 
 | Widget | File | Position | Content |
 |--------|------|----------|---------|
@@ -47,42 +75,14 @@ Process status and sensor readings are generated by Lua scripts (`main.lua` → 
   <img src="media/concky_interface_view.png" width="600" alt="Conky desktop monitor" title="Conky desktop widgets showing process status, sensor data, network traffic and F-key shortcuts"/>
 </p>
 
-## Systemd Services
-
-Boot order and dependencies:
-
-```
-ptp_cameras_lidar → ptp_phc2sys → roscore → husky_base
-                                          → sensors → localization
-                                          → husky_web_manager → multiespectral_gui
-                                                               → fisheye_gui
-                                          → conky
-```
-
-| Service | Description |
-|---------|-------------|
-| `ptp_cameras_lidar` | IEEE 1588 PTP master (`ptp4l`) |
-| `ptp_phc2sys` | Sync NIC PHCs to CLOCK_REALTIME (`phc2sys` for enp1s0 + enp2s0) |
-| `roscore` | ROS Master |
-| `husky_base` | Husky drivers (motors, teleop, wheel odometry) |
-| `sensors` | LIDAR + GPS + IMU + DHT22 via `sensors_manager.launch` |
-| `localization` | Dual EKF + NavSat via `localization_manager.launch` |
-| `multiespectral_cameras` | Visible + LWIR cameras (manual start) |
-| `fisheye_cameras` | Front + rear fisheye Baslers (manual start) |
-| `husky_web_manager` | Flask monitoring dashboard on port 5050 |
-| `multiespectral_gui` | Multiespectral camera GUI on port 5051 |
-| `fisheye_gui` | Fisheye camera GUI on port 5052 |
-| `conky` | Desktop monitoring widgets |
-
-See [systemctl_services/README.md](systemctl_services/README.md) for symlink and enable commands.
-
-## Python Utilities
+## GNSS Tools
 
 | Script | Description |
 |--------|-------------|
-| `gps_parser_map.py` | Parse `rostopic echo /gnss/fix` dumps, compute haversine distances, project GPS trajectories with error ellipses onto a map image |
-| `gui_antena_config_qt.py` | PyQt6 serial GUI for Harxon TS100 Smart Antenna — send $CFG commands, configure NMEA rates, set base station position |
+| `ts100_enable_time_logs.py` | Enables the TS100 sentences with UTC date and time (RMC, ZDA) and satellite data (GSA, GSV) that the GNSS time of the capture needs |
+| `gui_antena_config_qt.py` | PyQt6 serial GUI for the Harxon TS100 Smart Antenna: send $CFG commands, configure NMEA rates, set base station position |
 | `gui_antena_config.py` | Tkinter version of the antenna config GUI |
+| `gps_parser_map.py` | Parse `rostopic echo /gnss/fix` dumps, compute haversine distances, project GPS trajectories with error ellipses onto a map image |
 
 See [python/README.md](python/README.md) for usage.
 
@@ -97,9 +97,14 @@ See [python/README.md](python/README.md) for usage.
 - `os_sensor` (Ouster LIDAR) at `[-0.075, 0, 0.58]` relative to `top_plate_link`
 - `gps_link` (GPS antenna) at `[0.08, 0, 0.245]` relative to `top_plate_front_link`
 
+## Tests
+
+[test/](test/README.md): the safe-shutdown script against stubbed `sudo`, `systemctl` and `rostopic`, run with `test/run_docker.sh`.
+
 ## Related Repositories
 
 | Repository | Relation |
 |------------|----------|
-| [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web dashboard (port 5050), sensor checker — managed by the systemd services defined here |
-| [multiespectral_acquire](https://github.com/enheragu/multiespectral_acquire) | Camera drivers, buffer sync pipeline, and camera GUIs — launched by `multiespectral_cameras` and `fisheye_cameras` services |
+| [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web dashboard (port 5050), sensor checker, GNSS time to chrony, sudoers rules — managed by the systemd units defined here |
+| [multiespectral_acquire](https://github.com/enheragu/multiespectral_acquire) | Camera drivers, buffer sync pipeline, and camera GUIs — launched by the `multiespectral_cameras` and `fisheye_cameras` units |
+| [nmea_navsat_driver](https://github.com/enheragu/nmea_navsat_driver) | GNSS driver fork that publishes the receiver's UTC time (needs the sentences enabled by `ts100_enable_time_logs.py`) |

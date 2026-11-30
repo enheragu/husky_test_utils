@@ -1,0 +1,12 @@
+#!/bin/sh
+# NetworkManager dispatcher hook: re-apply the Ouster /32 host route whenever
+# enp2s0 comes (back) up. Installed as a root-owned COPY (NM refuses symlinks to
+# files not owned by root) in /etc/NetworkManager/dispatcher.d/ by
+# scripts/install/install_system.sh.
+[ "$1" = "enp2s0" ] || exit 0
+case "$2" in
+    up|dhcp4-change|reapply)
+        /home/administrator/eeha/test_utils/scripts/system/ouster_route.sh | logger -t husky-ouster-route
+        ;;
+esac
+exit 0

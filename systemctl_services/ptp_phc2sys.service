@@ -1,19 +1,27 @@
 [Unit]
-Description=Sincronizar CLOCK_REALTIME -> PHCs
-After=ptp_cameras_lidar.service
-Requires=ptp_cameras_lidar.service
+Description=Discipline PHCs (enp1s0 cameras, enp2s0 Ouster) from CLOCK_REALTIME once the clock is trusted
+# Runs before ptp4l: the PHCs must hold the trusted time before they act as
+# grandmaster (docs/time_base.md).
+After=network.target chrony.service
+Wants=chrony.service
+Before=ptp_cameras_lidar.service
 
 [Service]
 Type=simple
-# Primero sincronizamos los PHCs con la hora del sistema, luego iniciamos phc2sys
-# -s es la FUENTE (PC), -c son los DESTINOS (Tarjetas)
+# Wait for chrony (max 90 s, never forever), then stamp both PHCs.
+ExecStartPre=/home/administrator/eeha/test_utils/scripts/ptp/wait_clock_sync.sh
 ExecStartPre=/usr/sbin/phc_ctl enp1s0 set
 ExecStartPre=/usr/sbin/phc_ctl enp2s0 set
-ExecStart=/bin/sh -c "/usr/sbin/phc2sys -s CLOCK_REALTIME -c enp1s0 -m -O 0 & /usr/sbin/phc2sys -s CLOCK_REALTIME -c enp2s0 -m -O 0"
+# -O 0   : PHC holds UTC (see config/ptp/ptp4l_*.conf for the rationale)
+# -S 1.0 : step (instead of slewing) when the offset exceeds 1 s, e.g. when
+#          chrony steps the system clock after this unit started
+# -m -q  : log to stdout/journal only (the web manager parses "sys offset")
+# If either phc2sys dies the unit fails and systemd restarts both.
+ExecStart=/bin/bash -c '/usr/sbin/phc2sys -s CLOCK_REALTIME -c enp1s0 -O 0 -S 1.0 -m -q & /usr/sbin/phc2sys -s CLOCK_REALTIME -c enp2s0 -O 0 -S 1.0 -m -q & wait -n; exit 1'
+TimeoutStartSec=150
 Restart=on-failure
+RestartSec=5
 TimeoutStopSec=10
-KillMode=mixed
 
 [Install]
 WantedBy=multi-user.target
-

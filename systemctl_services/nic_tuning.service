@@ -1,0 +1,13 @@
+[Unit]
+Description=GigE NIC tuning (RX rings, socket buffers) for cameras and Ouster
+# The RX ring change resets the link: do it before PTP and any driver starts.
+After=network.target
+Before=ptp_phc2sys.service ptp_cameras_lidar.service sensors.service multiespectral_cameras.service fisheye_cameras.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/home/administrator/eeha/test_utils/scripts/system/tune_gige_nics.sh
+
+[Install]
+WantedBy=multi-user.target
