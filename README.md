@@ -12,7 +12,7 @@ Operational infrastructure for the Clearpath Husky UGV and its multispectral cap
 | [docs/](docs/) | How and why: [time base and PTP](docs/time_base.md), [sensor network](docs/network.md), [system services](docs/services.md), [reading the acceptance results](docs/acceptance.md) |
 | [monitor/](monitor/) | 3 Conky desktop widgets: process status, sensor data, network traffic |
 | [python/](python/) | GNSS tools: TS100 antenna configuration (GUIs and the GNSS time sentences), GPS trajectory parser |
-| [test/](test/) | Tests of the safe-shutdown script |
+| [test/](test/) | Tests of the safe-shutdown script and the blur estimate |
 | [urdf/](urdf/) | Extra URDF frames for the Husky description: Ouster, camera mount, visible and LWIR cameras, GPS antenna, and rviz meshes |
 | [rviz/](rviz/) | Preconfigured RViz layout for map visualization |
 
@@ -97,7 +97,7 @@ See [python/README.md](python/README.md) for usage.
 
 ## Tests
 
-[test/](test/README.md): the safe-shutdown script against stubbed `sudo`, `systemctl`, `rostopic` and `rosservice`, run with `test/run_docker.sh`.
+[test/](test/README.md): the safe-shutdown script against stubbed `sudo`, `systemctl`, `rostopic` and `rosservice`, and the blur estimate on a synthetic session, run with `test/run_docker.sh`.
 
 ## Related Repositories
 

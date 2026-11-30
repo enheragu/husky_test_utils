@@ -4,6 +4,8 @@
 
 Covered: order of the steps (recording OFF through each rig's `recording_control` service, never by publishing the topic; wait for the files to settle; cameras, then sensors, `sync`, power-off), the bounded wait, sudo refused without a password prompt, ROS master down and units already stopped, `--dry-run`, a second instance, usage errors and exit codes.
 
+`test_blur_estimate.py` runs [`scripts/acceptance/blur_estimate.py`](../scripts/acceptance/blur_estimate.py) on a synthetic session folder (visible, odometry and UM7 yaml, no images): per-frame blur, yaw rate from the IMU with the odometry as fallback, sub-millisecond exposures in ns, motion classes, `--depth`, `--step`, the CSV and an empty session.
+
 Run all tests in a network-isolated Ubuntu 20.04 container:
 
 ```sh

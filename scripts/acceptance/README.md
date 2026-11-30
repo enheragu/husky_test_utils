@@ -12,6 +12,7 @@ How to read the results: [docs/acceptance.md](../../docs/acceptance.md).
 | `respawn_test.sh` | kills the camera nodes while recording and checks that they come back without overwriting files |
 | `probe_sensors.py` | live rate, gaps, time domain and LWIR frame loss of every sensor topic (also run by the capture runner) |
 | `analyze_capture.py` | health summary of a stored session (also run by the capture runner) |
+| `blur_estimate.py` | offline motion-blur estimate of the visible frames of a stored session, from the stored exposure, UM7 yaw rate and odometry speed |
 | `stop_capture_services.sh` | stops localization, sensors and husky_base, the services the capture runner may have started |
 
 ## Post-boot check
@@ -82,4 +83,5 @@ stops the launch and checks the files. Results (`run.log`, `cameras.log`,
 ```sh
 probe_sensors.py --duration 300 [--json out.json]   # needs the ROS environment
 analyze_capture.py <session_dir> [<session_dir> ...]
+blur_estimate.py <session_dir> [--depth 8] [--step 1] [--csv blur.csv]
 ```

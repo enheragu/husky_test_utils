@@ -99,7 +99,7 @@ def analyze(cap):
             s, len(sets[s]), len(miss), pct(len(miss), len(full)), len(runs), longest))
 
     # sample every frame (they're small) except pointcloud yaml: sample every 5th
-    vis_stamp, vis_cam, vis_tt, vis_exp = {}, {}, {}, []
+    vis_stamp, vis_cam, vis_tt, vis_exp, vis_gain = {}, {}, {}, [], []
     for i in sorted(sets["visible"]):
         y = load(os.path.join(cap, "visible", "%07d.yaml" % i))
         if not y:
@@ -108,7 +108,9 @@ def analyze(cap):
         vis_cam[i] = y.get("camera_timestamp")
         vis_tt[i] = timetag_ns(y.get("timetag"))
         if y.get("exposure_time") is not None:
-            vis_exp.append(y["exposure_time"])
+            vis_exp.append(y["exposure_time"])     # ns
+        if y.get("gain") is not None:
+            vis_gain.append(y["gain"])             # raw GainSelector All (acA1600-60gc 0..95), -1 unknown
     lw_cam, lw_tt, lw_namemis = {}, {}, 0
     for i in sorted(sets["lwir"]):
         y = load(os.path.join(cap, "lwir", "%07d.yaml" % i))
@@ -126,7 +128,9 @@ def analyze(cap):
         u = sum(1 for v in vals if v > UNIX_NS_MIN)
         return "unix-epoch" if u == len(vals) else ("camera-uptime" if u == 0 else "MIXED %d/%d unix" % (u, len(vals)))
 
-    print("  visible camera_timestamp clock: %s | exposure_us %s" % (clock_kind(vis_cam.values()), fmt_stats(vis_exp)))
+    print("  visible camera_timestamp clock: %s | exposure ms %s" % (clock_kind(vis_cam.values()), fmt_stats(vis_exp, 1e-6)))
+    gain_known = [g for g in vis_gain if g >= 0]
+    print("  visible gain raw %s | unknown (-1) %d/%d" % (fmt_stats(gain_known), len(vis_gain) - len(gain_known), len(vis_gain)))
     print("  lwir    camera_timestamp clock: %s | img_name!=file %d" % (clock_kind(lw_cam.values()), lw_namemis))
     # visible vs lwir timetag delta (ms)
     d = [(lw_tt[i] - vis_tt[i]) / 1e6 for i in lw_tt if i in vis_tt and lw_tt[i] and vis_tt[i]]

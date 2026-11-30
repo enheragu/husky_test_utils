@@ -71,6 +71,9 @@ capture.
   runs in every folder, visible included;
 - `camera_timestamp clock`: `unix-epoch` for both cameras (`camera-uptime`:
   the camera is not on PTP);
+- visible `exposure ms` and `gain raw` (GainSelector All, 0..95 on the
+  acA1600-60gc; `unknown (-1)` counts frames without it, all of them in
+  sessions recorded before multispectral_acquire stored the gain);
 - `lwir-visible timetag delta`, `visible period`, `lidar timestamp clock`;
 - DHT22, GNSS and odometry values and their stamp delta to the visible frame;
   GNSS `no position` counts frames without fix (normal indoors);
@@ -106,3 +109,59 @@ after each kill: both must keep growing after each respawn window.
 - the modification time of an early visible file before and after the test,
   which must be equal (it was not overwritten);
 - how long the final stop took and whether it was clean.
+
+## Motion blur (`blur_estimate.py`)
+
+Not run by the capture runner: run it on any stored session to judge the
+motion blur of the visible images, e.g. at night, when the auto exposure is at
+its 100 ms cap. The blur is not computed during the capture nor stored per
+frame; it follows from what every frame stores:
+
+    blur [px] = exposure x (|yaw rate| x fx + |forward speed| x 800 px / depth)
+
+- exposure: `exposure_time` of the visible yaml (ns);
+- yaw rate: `angular_velocity.z` of the frame's UM7 yaml (`imu_um7/`,
+  `imu_link` is aligned with `base_link`); the odometry's
+  `twist.twist.angular.z` only for a frame without a UM7 sample (sessions
+  without `imu_um7/`). The output says how many frames used each;
+- forward speed: `twist.twist.linear.x` of the frame's odometry yaml
+  (`/odometry/combined`). It is only as good as the wheel odometry: the left
+  encoder under-counts intermittently from ~6-8 min into a drive (found
+  2026-11-30), and then the stored forward speed is about half the real one
+  and the forward term too low by as much. The odometry's yaw rate is wrong
+  then too, which is why the yaw comes from the IMU;
+- fx = 3558.25 px, the intrinsic calibration of the Basler
+  (`conf/visible_params.yaml` of multispectral_acquire, the camera info its
+  driver publishes): 1600 px over 25.3 deg. The 25.1 deg field of view quoted
+  elsewhere gives 800 / tan(12.55 deg) = 3593 px, 1 % more (`--fx` overrides);
+- yaw moves the whole image sideways by fx pixels per radian; driving forward
+  moves a point at `--depth` metres (8 m by default) seen at the left or right
+  edge, 800 px from the centre, outwards by 800 px x distance / depth, and
+  nothing at the image centre.
+
+The output is the exposure distribution and, per motion class, the number of
+frames, the median exposure, the median yaw and forward terms, the median, p90
+and maximum blur and the share of frames above 2 and 5 px. Classes: `stopped`
+(|forward speed| < 0.05 m/s and |yaw rate| < 0.1 rad/s), `straight` (|yaw
+rate| < 0.1 rad/s) and `turning`. `--step n` uses every n-th frame; `--csv`
+writes one row per frame (frame, exposure_ms, gain, speed_mps, yaw_rate_rps,
+yaw_source, blur_yaw_px, blur_forward_px, blur_px, motion).
+
+The outdoor session of 2026-11-30 (36 min from day to dusk, exposure 0.47 to
+123 ms, median 5 ms): straight median 0.6 px, p90 1.8 px; turning median
+4.8 px, p90 19.8 px, maximum 109 px (36 ms while turning at 0.83 rad/s). In
+that session the odometry's yaw rate differs from the IMU's by a median
+0.01 rad/s in the first minutes of the drive and 0.02-0.025 rad/s from
+~6 min on (7-9 px at a 100 ms exposure).
+
+Limits:
+- a prediction from the motion sensors, not a measurement on the pixels; the
+  IMU and odometry samples paired to the frame (20 Hz, within 25 ms of
+  mid-exposure) are taken as constant during the exposure;
+- yaw and forward speed only: pitch and roll on rough ground (vertical blur),
+  sideways slip and moving objects are not included;
+- one depth for the whole scene: the forward term doubles at half the depth;
+- below 1-2 px the blur is not visible next to the lens and focus.
+
+`test/test_blur_estimate.py` checks the formula and the output on a synthetic
+session.
