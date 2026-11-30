@@ -14,7 +14,8 @@
 #   journald   size and rate limits (config/journald/husky.conf)
 #   dhcpcd     leaves the sensor NICs to NetworkManager (denyinterfaces enp1s0 enp2s0)
 #   enp2s0     NetworkManager static 169.254.123.145/16 (Ouster UDP destination)
-#   nm-hook    dispatcher hook that keeps the Ouster /32 route after link flaps
+#   nm-hook    dispatcher hook that keeps the Ouster /32 route after link flaps;
+#              removes the obsolete 99-remove-linklocal-enp1s0 hook
 #   sudoers    husky_manager web manager rules (validated with visudo)
 #   chrony     GNSS SOCK refclock (/run/chrony.ttyS0.sock) included in chrony.conf
 #   ouster     static IP (link-local can change at a cold boot) and phase lock:
@@ -151,6 +152,13 @@ echo "[nm-hook]"
 if cmp -s "$HOOK_SRC" "$HOOK_DST" && [ "$(stat -c %U%a "$HOOK_DST")" = root755 ]; then ok "dispatcher hook installed"
 elif [ "$MODE" = check ]; then todo "dispatcher hook missing or different"
 else backup "$HOOK_DST"; install -o root -g root -m 0755 "$HOOK_SRC" "$HOOK_DST"; did "dispatcher hook installed"; fi
+
+# An older hook that deleted a link-local address from enp1s0; dhcpcd no
+# longer creates it (denyinterfaces), so it has nothing to do (docs/network.md).
+OLD_HOOK=/etc/NetworkManager/dispatcher.d/99-remove-linklocal-enp1s0
+if [ ! -e "$OLD_HOOK" ] && [ ! -L "$OLD_HOOK" ]; then ok "obsolete link-local hook absent"
+elif [ "$MODE" = check ]; then todo "obsolete hook $OLD_HOOK still installed"
+else backup "$OLD_HOOK"; rm -f "$OLD_HOOK"; did "obsolete hook $OLD_HOOK removed"; fi
 
 echo "[sudoers]"
 if cmp -s "$SUDOERS_SRC" "$SUDOERS_DST"; then ok "sudoers identical to husky_manager"

@@ -55,7 +55,6 @@ The USB serial adapters are found by their `/dev/serial/by-id` names. A missing 
 | `husky_private_functions.sh` | Internal helpers: device addresses, serial ports, PTP report, URDF setup |
 | `log_utils.sh` | Logging helpers with color formatting |
 | `husky_conky_monitor.sh` | Launcher for the Conky desktop widgets (run by `conky.service`) |
-| `99-remove-linklocal-enp1s0` | Older NetworkManager hook for a stray link-local address on enp1s0, not installed ([docs/network.md](../docs/network.md)) |
 | [install/install_system.sh](install/install_system.sh) | The system installer ([README](../README.md#system-installation)) |
 | [ptp/](ptp/) | `clock_state.sh` (is the clock trustworthy?) and `wait_clock_sync.sh` (used by `ptp_phc2sys.service`), see [docs/time_base.md](../docs/time_base.md) |
 | [system/](system/) | Run by units and the installer: NIC tuning, Ouster route and NetworkManager hook, Ouster wait, ROS log cleanup ([docs/network.md](../docs/network.md), [docs/services.md](../docs/services.md)); `husky_safe_shutdown.sh` to end a capture day ([usage](../systemctl_services/README.md#stopping)) |

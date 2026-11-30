@@ -7,6 +7,7 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 ## [1.0.1](https://github.com/enheragu/test_utils/tree/v1.0.1) - 2026-11-30
 - Feature: offline estimate of the motion blur of every visible frame from its exposure and the IMU (`blur_estimate.py`).
 - Bugfix: the capture analysis printed the visible exposure in the wrong unit; it also reports the gain of every frame.
+- The system installer removes an obsolete NetworkManager hook of the camera network port; run it again after updating.
 - Docs: checked against the code (camera units run as the user, safe shutdown through each rig's recording owner, Ouster static IP in the installer, acceptance outputs, camera frames of the URDF) and limited to the current design.
 
 ## [1.0.0](https://github.com/enheragu/test_utils/tree/v1.0.0) - 2026-11-30

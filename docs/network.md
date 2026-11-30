@@ -41,12 +41,11 @@ subnet.
 enp2s0 has the static one, that the route to the Ouster goes through enp2s0
 and that dhcpcd logged nothing for enp1s0/enp2s0 in this boot.
 
-`scripts/99-remove-linklocal-enp1s0` is an older dispatcher hook that removes
-any 169.254.x.x address from enp1s0 when the link comes up. With
-`denyinterfaces` that address is not created, so the hook is not needed and
-`install_system.sh` does not install it; installed as a symlink to this
-repository, as its own comment says, it would not run anyway, because the
-dispatcher only runs scripts owned by root.
+`install_system.sh` removes an older dispatcher hook,
+`/etc/NetworkManager/dispatcher.d/99-remove-linklocal-enp1s0`, which deleted
+a 169.254.x.x address from enp1s0 when the link came up. That address came
+from dhcpcd; with `denyinterfaces` it is not created, and `post_boot_check.sh`
+reports it if it ever appears again.
 
 ## A /32 route to the Ouster
 
