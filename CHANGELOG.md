@@ -5,6 +5,8 @@ Note: the version is defined in the [VERSION](VERSION) file at the root of the r
 Versioning note: semantic versioning. Minor releases mark visible feature jumps; patch releases cover bugfixes and maintenance updates, including docs/help polish that does not change behavior. Renamed services, shell functions or environment variables count as breaking changes. Versions prior to 1.0.0 were reconstructed from the git history, each pinned to the last commit of its version.
 
 ## [1.0.1](https://github.com/enheragu/test_utils/tree/v1.0.1) - 2026-11-30
+- Feature: offline estimate of the motion blur of every visible frame from its exposure and the IMU (`blur_estimate.py`).
+- Bugfix: the capture analysis printed the visible exposure in the wrong unit; it also reports the gain of every frame.
 - Docs: checked against the code (camera units run as the user, safe shutdown through each rig's recording owner, Ouster static IP in the installer, acceptance outputs, camera frames of the URDF) and limited to the current design.
 
 ## [1.0.0](https://github.com/enheragu/test_utils/tree/v1.0.0) - 2026-11-30
