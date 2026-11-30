@@ -8,7 +8,7 @@ Shell environment and helper scripts for operating the Husky UGV. `husky_setup.s
 # 1. Setup ROS environment (runs automatically on login)
 husky_ros_setup
 
-# 2. (Re)start the sensors (LIDAR, GPS, IMU, DHT22); also reports the PTP state
+# 2. (Re)start the sensors (LiDAR, GPS, IMU, DHT22); also reports the PTP state
 husky_launch_sensors
 
 # 3. Live frequency table of the sensor topics
@@ -23,8 +23,8 @@ husky_check_sensors
 | `husky_launch_base` | Restart `husky_base.service` (motors, teleop, odometry) |
 | `husky_launch_sensors` | Report the PTP state, restart `sensors.service` |
 | `husky_launch_localization` | Report the PTP state, restart `localization.service` (dual EKF + NavSat) |
-| `husky_launch_multispectral_camera` | Run the multispectral cameras (Basler RGB + FLIR LWIR) in this terminal, as this user, with a timestamped session folder (not through `multispectral_cameras.service`) |
-| `husky_launch_fisheye_cameras` | Same for the fisheye cameras (front + rear Basler) |
+| `husky_launch_multispectral_camera` | Run the Multispectral rig (Basler RGB + FLIR LWIR) in this terminal with multispectral_acquire's `launch_with_timestamp.sh`, in a timestamped session folder (not through `multispectral_cameras.service`). It follows the capture mode set in the web manager (normal or calibration) |
+| `husky_launch_fisheye_cameras` | Same for the Fisheye rig (front + rear Basler) |
 | `husky_multispectral_start_store` / `husky_multispectral_stop_store` | Recording on/off for the Multispectral rig (calls `/Multispectral/recording_control/set_recording`) |
 | `husky_fisheye_start_store` / `husky_fisheye_stop_store` | Recording on/off for the Fisheye rig (calls `/Fisheye/recording_control/set_recording`) |
 | `husky_check_sensors` | Live frequency table for all sensor topics (`husky_manager check.launch`) |
@@ -51,7 +51,7 @@ The USB serial adapters are found by their `/dev/serial/by-id` names. A missing 
 
 | File | Purpose |
 |------|---------|
-| `husky_setup.sh` | Main entry point — sources everything, defines user-facing functions and F-key bindings |
+| `husky_setup.sh` | Main entry point: sources everything, defines the user-facing functions and F-key bindings |
 | `husky_private_functions.sh` | Internal helpers: device addresses, serial ports, PTP report, URDF setup |
 | `log_utils.sh` | Logging helpers with color formatting |
 | `husky_conky_monitor.sh` | Launcher for the Conky desktop widgets (run by `conky.service`) |
@@ -63,8 +63,4 @@ The USB serial adapters are found by their `/dev/serial/by-id` names. A missing 
 
 ## GPS Base Station Setup
 
-Use the antenna configuration GUI to set the base station coordinates over serial (see [python/](../python/README.md)):
-
-```sh
-python3 gui_antena_config.py [-p PORT] [-b BAUDRATE]
-```
+The base station coordinates are set over serial with the antenna configuration GUI of [python/](../python/README.md#gui_antena_configpy--gui_antena_config_qtpy) (on the Husky `-p /dev/ttyS0`, with `sensors.service` stopped).

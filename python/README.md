@@ -26,7 +26,7 @@ python3 ts100_enable_time_logs.py                 # configure and save [-p /dev/
 sudo systemctl start sensors.service
 ```
 
-It prints the sentences received in a few seconds before and after, and the receiver's reply to each command. It uses the same command protocol as the GUIs (`$CFG GNSS`, `LOG <msg> ONTIME <s>`, `saveconfig`, `$CFG QUIT`); to stop a sentence again, send `$CFG GNSS`, `UNLOG <msg>`, `saveconfig`, `$CFG QUIT`, e.g. from the GUI. The Husky's receiver (PROINFO TS108PRO-V1R0, software V003.01.21) was configured with it on 2026-11-27; run it again only after a receiver reset or replacement.
+It prints the sentences received in a few seconds before and after, and the receiver's reply to each command. It uses the same command protocol as the GUIs (`$CFG GNSS`, `LOG <msg> ONTIME <s>`, `saveconfig`, `$CFG QUIT`); to stop a sentence again, send `$CFG GNSS`, `UNLOG <msg>`, `saveconfig`, `$CFG QUIT`, e.g. from the GUI. The Husky's receiver (PROINFO TS108PRO-V1R0, software V003.01.21) is configured with it; run it again only after a receiver reset or replacement.
 
 ### gps_parser_map.py
 

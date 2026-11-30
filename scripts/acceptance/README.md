@@ -33,12 +33,14 @@ STRETCHES=3 run_acceptance_capture.sh <tag> 300           # three recording stre
 1. snapshots the NIC error counters, the clock, chrony, phc2sys and ptp4l;
 2. starts `husky_base`, `sensors` and `localization` if they are not running
    (`sudo -n systemctl restart`, allowed by the husky_manager sudoers rules);
-3. purges stale ROS master registrations and launches
-   `multispectral_launch.launch` by hand, as this user, with the session
-   folder `test_<tag>_<date>`;
+3. runs multispectral_acquire's `cleanup_stale_nodes.py` (stale ROS master
+   registrations and parameters of the previous launch) and launches
+   `multispectral_launch.launch` by hand, as this user, in the session folder
+   `mult_test_<tag>_<date>`;
 4. waits for both cameras, records for `duration_s` while
-   `probe_sensors.py` listens to every sensor;
-5. stops recording and the launch (SIGINT), snapshots again, summarises the
+   `probe_sensors.py` listens to every sensor and the CPU and RAM of the OBC
+   are sampled every 5 s;
+5. stops recording and the launch (SIGINT), snapshots again, summarizes the
    launch log and checks the stored session with `analyze_capture.py` and,
    when the capture package has it, its `test/check_capture.py`.
 
@@ -57,7 +59,8 @@ Results in `~/acceptance/<timestamp>_<tag>/`:
 | `pre.txt`, `post.txt` | snapshots before and after |
 | `cameras.log` | output of the camera launch |
 | `probe.txt`, `probe.json` | `probe_sensors.py` |
-| `summary.txt` | counts from `cameras.log` and the NIC counter deltas |
+| `summary.txt` | counts from `cameras.log`, CPU and RAM while recording, and the NIC counter deltas |
+| `resources.txt`, `top_processes.txt` | CPU, RAM and load every 5 s while recording; the heaviest processes at the end |
 | `analysis.txt` | `analyze_capture.py` and the number of zero-byte files |
 | `check.txt` | `check_capture.py` of the capture package (PASS/FAIL per check) |
 
@@ -72,7 +75,7 @@ recording kills the Basler node with `kill -9`, the FLIR node with
 `rosnode kill` and then with `kill -9`, waiting for each to come back. It then
 stops the launch and checks the files. Results (`run.log`, `cameras.log`,
 `result.txt`) in `~/acceptance/<timestamp>_respawn/`, session folder
-`test_respawn_<date>`. Stop `multispectral_cameras.service` first.
+`mult_test_respawn_<date>`. Stop `multispectral_cameras.service` first.
 
 ## Single tools
 

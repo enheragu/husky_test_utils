@@ -3,9 +3,9 @@
 #
 #   husky_safe_shutdown.sh [--no-poweroff] [--dry-run] [options]
 #
-#   1. recording OFF: publish false (latched) on every rig recording topic and
-#      keep those publishers alive until the camera services are stopped, so a
-#      buffer handler that (re)connects meanwhile also sees false;
+#   1. recording OFF: ask each rig's recording owner through
+#      /<rig>/recording_control/set_recording (data: false); the recording
+#      topics are never published here;
 #   2. wait until the session folders written in the last RECENT_MIN minutes
 #      have had no new file for QUIET_S seconds (at most MAX_WAIT_S);
 #   3. stop multispectral_cameras + fisheye_cameras (together), then sensors;

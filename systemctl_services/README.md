@@ -16,7 +16,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 | `husky_base` | Husky drivers: motors, teleop, wheel odometry | root | yes |
 | `sensors` | Ouster, UM7 IMU, GNSS (+ GNSS time to chrony), DHT22 (husky_manager `sensors_manager.launch`) | root | yes |
 | `localization` | EKFs and navsat (husky_manager `localization_manager.launch`) | root | yes |
-| `husky_web_manager` | web dashboard, port 5050 | administrator | yes |
+| `husky_web_manager` | web manager, port 5050 | administrator | yes |
 | `multispectral_gui` | Multispectral camera GUI, port 5051 | administrator | yes |
 | `fisheye_gui` | Fisheye camera GUI, port 5052 | administrator | yes |
 | `multispectral_cameras` | Multispectral rig: Basler visible + FLIR LWIR, buffer handlers, session services | administrator | no, on demand |
@@ -57,7 +57,7 @@ grandmaster. The camera units also need the data disk
 
 ## Starting and stopping
 
-The camera units are started and stopped from the web dashboard, or with
+The camera units are started and stopped from the web manager, or with
 `sudo systemctl start|stop multispectral_cameras` (or `fisheye_cameras`). A
 stop is clean: the launch gets SIGINT and has up to 45 s to close the cameras
 and finish writing. The shell functions `husky_launch_multispectral_camera`
@@ -74,8 +74,8 @@ To end a capture day, run as administrator:
 ~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh --dry-run       # only report what it would do
 ```
 
-It turns recording off on both rigs (`/Multispectral/recording_enabled`,
-`/Fisheye/recording_enabled`), waits until no new file has been written for
+It turns recording off on both rigs through their recording owners
+(`/<rig>/recording_control/set_recording`), waits until no new file has been written for
 3 s (at most 30 s), stops `multispectral_cameras` and `fisheye_cameras`, then
 `sensors`, runs `sync` and powers off. It never asks for a password: it needs
 the NOPASSWD rules of husky_manager's `src/web_manager/sudoers.d/husky-manager`

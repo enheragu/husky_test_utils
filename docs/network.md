@@ -14,31 +14,39 @@ repository. The addresses are exported by `husky_setup.sh` (`HUSKY_LIDAR_IP`,
 
 The Ouster's 169.254.252.240 is a static IP saved in the sensor (its API
 `/api/v1/system/network/ipv4/override`). Without it the Ouster takes a
-link-local address, which can change at a cold boot: on 2026-11-30 it came up
-at 169.254.206.13 and nothing could reach it. `install_system.sh` checks the
-override and, if the Ouster is not at its address, finds it on enp2s0 through
-mDNS (`avahi-browse -rpt _roger._tcp`) and sets it.
+link-local address, which can change at a cold boot, and then nothing that
+expects 169.254.252.240 reaches it. `install_system.sh` checks the override
+and, if the Ouster is not at its address, finds it on enp2s0 through mDNS
+(`avahi-browse -rpt _roger._tcp`) and sets it.
 
 ## Only NetworkManager manages the sensor NICs
 
-dhcpcd ran next to NetworkManager and gave both enp1s0 and enp2s0 an IPv4
-link-local address (169.254.x.x/16). Two 169.254.0.0/16 routes then competed by
-metric, and after a link flap of enp2s0 (for example the RX ring change below)
-the enp1s0 route won: the Ouster became unreachable. The stray link-local
-address on enp1s0 also made the FLIR show up on the wrong subnet.
+If dhcpcd runs next to NetworkManager on enp1s0 and enp2s0, it gives both an
+IPv4 link-local address (169.254.x.x/16). Two 169.254.0.0/16 routes then
+compete by metric, and after a link flap of enp2s0 (for example the RX ring
+change below) the enp1s0 route can win: the Ouster becomes unreachable. The
+stray link-local address on enp1s0 also makes the FLIR show up on the wrong
+subnet.
 
 `scripts/install/install_system.sh` therefore:
 
 - adds `denyinterfaces enp1s0 enp2s0` to `/etc/dhcpcd.conf` (effective at the
   next boot; dhcpcd is not restarted, so eno1 and the WiFi are not disturbed);
 - sets the NetworkManager connection of enp2s0 to the static address
-  169.254.123.145/16 with `ipv4.never-default` (the address it had before, so
-  the Ouster's UDP destination did not change);
+  169.254.123.145/16 with `ipv4.never-default` (the Ouster's UDP
+  destination);
 - installs the dispatcher hook below.
 
 `post_boot_check.sh` verifies that enp1s0 has no link-local address, that
 enp2s0 has the static one, that the route to the Ouster goes through enp2s0
 and that dhcpcd logged nothing for enp1s0/enp2s0 in this boot.
+
+`scripts/99-remove-linklocal-enp1s0` is an older dispatcher hook that removes
+any 169.254.x.x address from enp1s0 when the link comes up. With
+`denyinterfaces` that address is not created, so the hook is not needed and
+`install_system.sh` does not install it; installed as a symlink to this
+repository, as its own comment says, it would not run anyway, because the
+dispatcher only runs scripts owned by root.
 
 ## A /32 route to the Ouster
 
@@ -64,28 +72,17 @@ To check on the robot: `ip route get 169.254.252.240` and `ip route | grep
 `scripts/system/tune_gige_nics.sh` runs once at boot, before PTP and every
 driver:
 
-- **RX rings 4096** (or the NIC maximum) on enp1s0 and enp2s0. The ring of
-  enp1s0 was 256 descriptors while the 1 Hz Basler burst (3.8 MB per frame) and
-  the 30 Hz FLIR stream share the link: the ring overflowed and the FLIR lost
-  packets ("Failed to grab image", incomplete frames). Changing the ring resets
-  the igb link for about 2 s, which is why the unit is ordered before
+- **RX rings 4096** (or the NIC maximum) on enp1s0 and enp2s0. With the
+  256 descriptors the enp1s0 ring has before tuning, the 1 Hz Basler burst
+  (3.8 MB per frame) and the 30 Hz FLIR stream that share the link overflow it, and the FLIR loses
+  packets ("Failed to grab image", incomplete frames). Changing the ring
+  resets the igb link for about 2 s, which is why the unit is ordered before
   `ptp_phc2sys`, `ptp_cameras_lidar`, `sensors` and the camera units.
 - **Socket buffers**: `net.core.rmem_default` 25 MiB, `rmem_max` at least that
-  (it is already 32 MiB on this OBC) and `netdev_max_backlog` 5000. These are
-  the values multispectral_acquire's former `setup_gige_network.sh`
-  intended; this unit replaced it. Note that `rmem_default` applies to every socket of
-  the system, not only to the camera streams.
+  (it is already 32 MiB on this OBC) and `netdev_max_backlog` 5000. Note that
+  `rmem_default` applies to every socket of the system, not only to the camera
+  streams.
 
 `post_boot_check.sh` checks the ring sizes; the acceptance capture records
 the NIC error counters (`rx_missed_errors`, `rx_fifo_errors`, ...) before and
 after the capture.
-
-## History: `scripts/99-remove-linklocal-enp1s0`
-
-This older NetworkManager dispatcher hook removes any 169.254.x.x address
-from enp1s0 when the link comes up. It was written for the stray link-local
-address described above, assuming NetworkManager added it. The analysis of the
-competing routes showed that dhcpcd added it, and with `denyinterfaces` the
-address is no longer created. `install_system.sh` does not install the hook,
-and its own install comment (a symlink to this repository) would not work,
-because the dispatcher only runs root-owned scripts.

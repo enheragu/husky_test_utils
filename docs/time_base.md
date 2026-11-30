@@ -31,19 +31,19 @@ otherwise.
 
 | state | meaning |
 |---|---|
-| `ntp_synced` | chrony is synchronised |
-| `rtc_plausible` | not synchronised, but not earlier than the last time the clock was known to be good (e.g. in the field with a healthy RTC) |
+| `ntp_synced` | chrony is synchronized |
+| `rtc_plausible` | not synchronized, but not earlier than the last time the clock was known to be good (for example in the field with a healthy RTC) |
 | `invalid` | earlier than the last known-good time: the RTC was reset |
 
-The reference is not a fixed year but the last moment chrony was synchronised
+The reference is not a fixed year but the last moment chrony was synchronized
 on this machine: the modification time of `/var/lib/husky/clock_last_good`,
-touched whenever `clock_state.sh` runs as root while chrony is synchronised
+touched whenever `clock_state.sh` runs as root while chrony is synchronized
 (at every boot through `ptp_phc2sys.service`). The reference therefore moves
 forward on its own. `HUSKY_CLOCK_FLOOR_DATE` (default 2026-01-01) is only used
 before the mark has ever been written. Both paths can be overridden
 (`HUSKY_CLOCK_LAST_GOOD`, `HUSKY_CLOCK_FLOOR_DATE`).
 
-Users: `wait_clock_sync.sh` (below), the launch scripts of
+Users: `wait_clock_sync.sh` (below), the launch script of
 multispectral_acquire (a session started with an `invalid` clock gets a
 `_CLOCK-INVALID` suffix in its folder name), the session metadata of the
 capture, `post_boot_check.sh` and `_husky_ptp_status`.
@@ -84,13 +84,11 @@ copies the system clock into both:
 3. One `phc2sys -s CLOCK_REALTIME -c <nic> -O 0 -S 1.0` per NIC keeps them
    there. `-S 1.0` steps the PHC when it is more than 1 s off, so the PHCs
    follow chrony when it steps the system clock after this unit started (for
-   example the GNSS step above). `-m -q` logs to the journal only; the web
-   manager reads the `sys offset` lines. If either phc2sys exits, the unit
-   fails and systemd restarts both.
-
-Before this order existed, the PHCs were stamped with the 2024-06-17 boot
-clock and phc2sys, without a step threshold, only slewed them: PTP time stayed
-about 77.1 Ms (2.4 years) behind for the whole uptime.
+   example the GNSS step above); without it phc2sys only slews, and a PHC that
+   started on the 2024-06-17 boot clock would stay 2.4 years behind for the
+   whole uptime. `-m -q` logs to the journal only; the web manager reads the
+   `sys offset` lines. If either phc2sys exits, the unit fails and systemd
+   restarts both.
 
 `journalctl -u ptp_phc2sys -n 4 -o cat` should show `sys offset` values of
 tens of ns; `post_boot_check.sh` fails above 100 µs.
@@ -100,8 +98,8 @@ tens of ns; `post_boot_check.sh` fails above 100 µs.
 `ptp_cameras_lidar.service` starts after `ptp_phc2sys.service`, so the PHCs
 already hold the trusted time when they start announcing themselves as
 grandmaster. In the other order the devices lock onto the boot clock first and
-then only slew towards the right time (the HITOS ROS 2 platform uses the same
-order). The unit also waits 3 s for phc2sys's first corrections.
+then only slew towards the right time (HITOS, the ROS 2 platform, uses the
+same order). The unit also waits 3 s for phc2sys's first corrections.
 
 It runs one `ptp4l` per NIC, because enp1s0 and enp2s0 have separate PHCs:
 `config/ptp/ptp4l_enp1s0.conf` (cameras) and `config/ptp/ptp4l_enp2s0.conf`
@@ -112,24 +110,22 @@ restart.
 
 The stock `ptp4l.service` and `phc2sys.service` stay masked
 (`install_system.sh`): `ptp4l.service` would start a second ptp4l on enp1s0
-with the same socket. Before this unit existed, enp2s0 had been missing from
-`/etc/linuxptp/ptp4l.conf` since 2026-03-10, so the Ouster had no grandmaster.
-The shell helper that used to restart the stock `ptp4l.service` now only
-reports the state (`_husky_ptp_status`, run by `husky_launch_sensors` and
-`husky_launch_localization`).
+with the same socket. The shell helper `_husky_ptp_status` (run by
+`husky_launch_sensors` and `husky_launch_localization`) only reports the PTP
+state; it never restarts a PTP daemon.
 
 Check the Ouster with
 `curl -s http://169.254.252.240/api/v1/time/ptp` (`"port_state": "SLAVE"`).
-After a late clock step the Ouster may need to re-synchronise; husky_manager's
+After a late clock step the Ouster may need to re-synchronize; husky_manager's
 `ouster_ptp_guard.py` watches its time offset and triggers that.
 
 Expect `offset_from_master` to swing between about ±220 µs: it falls about
-105 µs per second and jumps back every 4–5 s (measured 2026-11-30, and visible
-the same way in the Ouster data stamps against the arrival time). Ouster states
-that sensors older than REV7 oscillate between ±250 µs. This is the sensor, not
-the grandmaster: the enp2s0 PHC follows the system clock within ±200 ns. It is
-negligible next to the 100 ms sweep. `post_boot_check.sh` passes the Ouster
-under 1 ms.
+105 µs per second and jumps back every 4–5 s, and the Ouster data stamps show
+the same sawtooth against the arrival time. Ouster states that sensors older
+than REV7 oscillate between ±250 µs. This is the sensor, not the grandmaster:
+the enp2s0 PHC follows the system clock within ±200 ns. It is negligible next
+to the 100 ms sweep. `post_boot_check.sh` passes the Ouster under 1 ms, warns
+under 1 s and fails above.
 
 ## Timescale: the PHCs hold UTC
 
@@ -143,21 +139,21 @@ domain is then `ptp_tai_corrected` instead of `ptp_utc`).
 ## Ouster phase lock
 
 At 10 Hz the Ouster sweep repeats every 100 ms. Free-running, the moment it
-crosses the camera field of view drifted by about 19 µs/s against the PTP
+crosses the camera field of view drifts by about 19 µs/s against the PTP
 second, so the delay between a camera frame and the LiDAR scan paired with it
-changed between 0 and 50 ms from one capture to the next.
+changes between 0 and 50 ms from one capture to the next.
 
 The sensor is therefore phase-locked to PTP time (`phase_lock_enable true`,
 `phase_lock_offset 174600`, saved in the sensor). `phase_lock_offset` is the
 angle, in millidegrees, at which the sensor is locked to the start of every
 PTP second, and at 10 Hz to every 100 ms. The sweep turns 360000 mdeg per
-100 ms, i.e. 3600 mdeg/ms, and the value that puts the centre of the camera
+100 ms, i.e. 3600 mdeg/ms, and the value that puts the center of the camera
 crop at phase 0 is
 
     phase_lock_offset = (100 ms - scan_offset) x 3600 mdeg/ms
 
 where `scan_offset` is the time from the scan start (the point cloud stamp) to
-the moment the sweep crosses the centre of the camera FOV crop
+the moment the sweep crosses the center of the camera FOV crop
 (`fov_h_min_deg` -8.5 to `fov_h_max_deg` 19 in multispectral_acquire's
 `multispectral_launch.launch`).
 
@@ -165,26 +161,26 @@ The numbers:
 
 - `scan_offset` measured on the Husky with that crop: 51.36 ms (the buffer
   handlers store the offset of every scan as `scan_offset_measured_ns`);
-- the sensor was configured with 51.5 ms: (100 - 51.5) x 3600 = 174600. With
+- the sensor is configured with 51.5 ms: (100 - 51.5) x 3600 = 174600. With
   51.36 ms it would be 175104, 0.14 ms later;
-- measured after enabling it: the crop centre is crossed at phase 0.00 ms of
-  each 100 ms (circular mean of the cloud stamps + 51.36 ms), spread 0.2 ms.
-  The 0.14 ms between the two values is below that spread, so the offset was
-  not refined;
-- multispectral_acquire's synthetic tests use 51.37 ms, the centre of the
+- measured with the phase lock on: the crop center is crossed at phase
+  0.00 ms of each 100 ms (circular mean of the cloud stamps + 51.36 ms),
+  spread 0.2 ms. The 0.14 ms between the two values is below that spread, so
+  the offset was not refined;
+- multispectral_acquire's synthetic tests use 51.37 ms, the center of the
   crop columns 487 to 565 of 1024. That is a test value, not a measurement.
 
 The visible camera of multispectral_acquire is triggered so that its
 mid-exposure falls on whole seconds of the same clock (any multiple of 0.1 s
 would do), so the paired scan crosses the camera FOV at the camera's
-mid-exposure. Nothing in
-the code couples the two: both follow the synchronised clock.
+mid-exposure. Nothing in the code couples the two: both follow the
+synchronized clock.
 
 **If the `fov_*` crop parameters change**, the offset must change too: take the
 median `scan_offset_measured_ns` of a capture with the new crop, compute the
 offset with the formula, set `PHASE_LOCK_OFFSET` in
 `scripts/install/install_system.sh` and run it. Its `[ouster]` item reads the
 staged `phase_lock_enable`/`phase_lock_offset` over the sensor's TCP API
-(port 7501) and, only when they differ, sets them, reinitialises the sensor
+(port 7501) and, only when they differ, sets them, reinitializes the sensor
 and saves the configuration. It skips the item when the Ouster is not
 reachable.

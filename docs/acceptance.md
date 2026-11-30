@@ -1,10 +1,10 @@
 # Reading the acceptance results
 
 The tools and how to run them are in
-[`scripts/acceptance/README.md`](../scripts/acceptance/README.md). Every
-change of the capture chain was accepted with these tools on the robot: a
-post-boot check after a reboot, a 300 s acceptance capture (also in several
-stretches) and, for the camera drivers, the respawn test.
+[`scripts/acceptance/README.md`](../scripts/acceptance/README.md). A change of
+the capture chain is accepted with these tools on the robot: a post-boot check
+after a reboot, a 300 s acceptance capture (also in several stretches) and,
+for the camera drivers, the respawn test.
 
 ## post_boot_check.sh
 
@@ -16,11 +16,11 @@ a bad result points to:
 | no ordering cycle | systemd dropped units from the boot to break a dependency loop ([services.md](services.md)) |
 | `<unit> active`, stock `ptp4l`/`phc2sys` masked | a unit failed (`journalctl -u <unit> -b`); an unmasked stock unit starts a second ptp4l on enp1s0 |
 | RTC kept time (WARN) | the RTC was reset at power-off: dead CMOS battery ([time_base.md](time_base.md)) |
-| NTP synchronised (WARN) | no internet; expected in the field |
+| `NTP synchronised` (WARN) | no internet; expected in the field |
 | `clock_state` | `invalid`: the clock is earlier than the last known-good time |
 | PHC offset per NIC | the last `sys offset` of phc2sys in this boot must be below 100 µs (normally tens of ns) |
 | ptp4l MASTER on both ports | at least two transitions to MASTER or GRAND_MASTER (linuxptp 1.9.2 says GRAND_MASTER) in this boot |
-| Ouster PTP SLAVE | the Ouster is not locked to the grandmaster, or not reachable |
+| Ouster PTP SLAVE, offset | FAIL: the Ouster is not locked to the grandmaster, is not reachable, or is locked but 1 s or more off (husky_manager's `ouster_ptp_guard.py` re-syncs it); WARN: locked but more than 1 ms off. Normally within ±0.25 ms ([time_base.md](time_base.md)) |
 | no link-local on enp1s0, enp2s0 static, route to the Ouster, dhcpcd ignores the sensor NICs | see [network.md](network.md) |
 | RX ring 4096 | `nic_tuning` did not run or failed |
 | camera reachable | each camera gets up to 60 s. After a cold power-on the GigE cameras need 3-4 min to boot, so run the check a few minutes after boot before calling this a failure |
@@ -39,6 +39,7 @@ a bad result points to:
 | ERROR lines | 0 | read them in `cameras.log` |
 | paired / not paired per buffer handler | not paired close to 0 | each handler reports every 60 s how many master frames it paired a sample to and how many it could not (no sample within its tolerance, or its queue full); the line sums them over the run |
 | last stream statistics | FLIR `incomplete=0`, no grab timeouts or errors | the camera drivers print their stream counters every 60 s; the last line of each driver holds the totals since the node started. Some Spinnaker counters do not work on the A68 and are shown as `invalid` |
+| OBC while recording | (information) | CPU and RAM of the whole OBC sampled every 5 s while recording (`resources.txt`), mean and maximum, and the heaviest processes at the end (`top_processes.txt`). The OBC (8 threads, 31 GB) is shared with base control, sensors and localization: as a reference, all services without a capture use about 25 % CPU and 2.2 GB of RAM, a calibration capture on top about 47 % and 4 GB |
 | NIC counter deltas | `rx_missed_errors`, `rx_fifo_errors`, `rx_dropped` 0 | the NIC dropped packets: ring or socket buffers ([network.md](network.md)) |
 
 ### probe.txt (`probe_sensors.py`)
@@ -48,8 +49,8 @@ domain of `header.stamp` and `lag_med`, the median of host time at reception
 minus stamp.
 
 - `domains` must be `unix` only. `unix_pre2026` is Unix time before 2026,
-  e.g. a PHC still on the 2024-06-17 boot clock; `uptime` is a device clock
-  that is not synchronised (stamps since the device booted); `zero` is no
+  for example a PHC still on the 2024-06-17 boot clock; `uptime` is a device clock
+  that is not synchronized (stamps since the device booted); `zero` is no
   stamp at all.
 - The visible camera runs at the capture rate (1 Hz), the LWIR at 30 Hz, the
   Ouster at 10 Hz.

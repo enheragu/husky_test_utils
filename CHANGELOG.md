@@ -4,6 +4,9 @@ Note: the version is defined in the [VERSION](VERSION) file at the root of the r
 
 Versioning note: semantic versioning. Minor releases mark visible feature jumps; patch releases cover bugfixes and maintenance updates, including docs/help polish that does not change behavior. Renamed services, shell functions or environment variables count as breaking changes. Versions prior to 1.0.0 were reconstructed from the git history, each pinned to the last commit of its version.
 
+## [1.0.1](https://github.com/enheragu/test_utils/tree/v1.0.1) - 2026-11-30
+- Docs: checked against the code (camera units run as the user, safe shutdown through each rig's recording owner, Ouster static IP in the installer, acceptance outputs, camera frames of the URDF) and limited to the current design.
+
 ## [1.0.0](https://github.com/enheragu/test_utils/tree/v1.0.0) - 2026-11-30
 - Breaking: `multiespectral` is now `multispectral` in the camera and GUI services, the shell functions and the environment variables; run the system installer again after updating, so the old service links are removed.
 - Feature: trusted time base at boot. The clock is judged against the last time it was known good, PTP starts only on a trusted clock and runs on both sensor NICs (the Ouster had no grandmaster), and the Ouster is phase-locked so its sweep crosses the camera view at mid-exposure.

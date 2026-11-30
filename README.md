@@ -13,7 +13,7 @@ Operational infrastructure for the Clearpath Husky UGV and its multispectral cap
 | [monitor/](monitor/) | 3 Conky desktop widgets: process status, sensor data, network traffic |
 | [python/](python/) | GNSS tools: TS100 antenna configuration (GUIs and the GNSS time sentences), GPS trajectory parser |
 | [test/](test/) | Tests of the safe-shutdown script |
-| [urdf/](urdf/) | Extra URDF frames (LIDAR + GPS) for the Husky description |
+| [urdf/](urdf/) | Extra URDF frames for the Husky description: Ouster, camera mount, visible and LWIR cameras, GPS antenna, and rviz meshes |
 | [rviz/](rviz/) | Preconfigured RViz layout for map visualization |
 
 ## System installation
@@ -27,14 +27,14 @@ sudo bash ~/eeha/test_utils/scripts/install/install_system.sh           # apply 
 
 | item | what it does |
 |------|--------------|
-| units | links the units of [systemctl_services/](systemctl_services/) into `/etc/systemd/system`, enables them (not the camera units, which are started on demand, nor the log cleanup service, which its timer starts), removes links to units that no longer exist, masks the stock linuxptp `ptp4l` and `phc2sys` units |
+| units | links the units of [systemctl_services/](systemctl_services/) into `/etc/systemd/system`, enables them (not the camera units, which are started on demand, nor the log cleanup service, which its timer starts), removes links to units that no longer exist, reloads systemd when a linked unit file changed, masks the stock linuxptp `ptp4l` and `phc2sys` units |
 | journald | journal size and rate limits |
 | dhcpcd | leaves the sensor NICs enp1s0 and enp2s0 to NetworkManager |
 | enp2s0 | static address 169.254.123.145/16 (the Ouster's destination) |
 | nm-hook | NetworkManager hook that keeps the route to the Ouster |
 | sudoers | husky_manager's NOPASSWD rules (web manager, safe shutdown), validated with `visudo` |
 | chrony | GNSS time as a chrony reference clock (husky_manager), reverted if chrony does not start with it |
-| ouster | Ouster phase lock, saved in the sensor |
+| ouster | Ouster static IP 169.254.252.240/16 and phase lock, both saved in the sensor |
 
 Each apply run saves the files it changes and a generated `undo.sh` in `/root/husky_backups/install_<timestamp>/`. The dhcpcd and NetworkManager changes take effect at the next boot; restart the affected services or reboot after an apply. The reasons behind each item are in [docs/](docs/).
 
@@ -51,7 +51,7 @@ The entry point is `husky_setup.sh`, sourced from `~/.bashrc` and by the systemd
 
 ## Systemd Services
 
-The robot software runs as systemd units: PTP and NIC tuning, roscore, the Husky base, sensors, localization, the web manager and camera GUIs at boot, and the two camera rigs on demand. Unit list and usage: [systemctl_services/README.md](systemctl_services/README.md); boot order, dependencies, clean stops and logs: [docs/services.md](docs/services.md).
+The robot software runs as systemd units: PTP and NIC tuning, roscore, the Husky base, sensors, localization, the web manager and camera GUIs at boot, and the two camera rigs on demand. Unit list, users and usage: [systemctl_services/README.md](systemctl_services/README.md); boot order, dependencies, clean stops and logs: [docs/services.md](docs/services.md).
 
 To end a capture day without losing data, run `scripts/system/husky_safe_shutdown.sh` ([usage](systemctl_services/README.md#stopping)).
 
@@ -93,18 +93,16 @@ See [python/README.md](python/README.md) for usage.
 
 ## URDF
 
-`husky_extras.urdf.xacro` — adds fixed-joint sensor frames to the Husky TF tree:
-- `os_sensor` (Ouster LIDAR) at `[-0.075, 0, 0.58]` relative to `top_plate_link`
-- `gps_link` (GPS antenna) at `[0.08, 0, 0.245]` relative to `top_plate_front_link`
+`urdf/husky_extras.urdf.xacro` adds fixed-joint frames to the Husky TF tree: `os_sensor` (Ouster) on `top_plate_link`, the camera mount below the Ouster with the visible and LWIR camera frames and their optical frames, and `gps_link` on `top_plate_front_link`. Frames, measurements and meshes: [urdf/README.md](urdf/README.md).
 
 ## Tests
 
-[test/](test/README.md): the safe-shutdown script against stubbed `sudo`, `systemctl` and `rostopic`, run with `test/run_docker.sh`.
+[test/](test/README.md): the safe-shutdown script against stubbed `sudo`, `systemctl`, `rostopic` and `rosservice`, run with `test/run_docker.sh`.
 
 ## Related Repositories
 
 | Repository | Relation |
 |------------|----------|
-| [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web dashboard (port 5050), sensor checker, GNSS time to chrony, sudoers rules — managed by the systemd units defined here |
-| [multispectral_acquire](https://github.com/enheragu/multispectral_acquire) | Camera drivers, buffer sync pipeline, and camera GUIs — launched by the `multispectral_cameras` and `fisheye_cameras` units |
+| [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web manager (port 5050), sensor checker, GNSS time to chrony, Ouster PTP guard, sudoers rules; run by the systemd units defined here |
+| [multispectral_acquire](https://github.com/enheragu/multispectral_acquire) | Camera drivers, buffer sync pipeline and camera GUIs; run by the `multispectral_cameras`, `fisheye_cameras`, `multispectral_gui` and `fisheye_gui` units |
 | [nmea_navsat_driver](https://github.com/enheragu/nmea_navsat_driver) | GNSS driver fork that publishes the receiver's UTC time (needs the sentences enabled by `ts100_enable_time_logs.py`) |
