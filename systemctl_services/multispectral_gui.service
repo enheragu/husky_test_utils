@@ -1,0 +1,15 @@
+[Unit]
+Description="Multispectral Camera GUI - Flask web interface for multispectral cameras"
+After=network.target husky_web_manager.service
+Wants=network.target
+Requires=roscore.service
+
+[Service]
+Type=simple
+User=administrator
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[multispectral_gui.service] Starting Multispectral GUI on port 5051'; exec /opt/ros/noetic/bin/roslaunch --wait multispectral_acquire_gui multispectral_gui_launch.launch flask_port:=5051"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

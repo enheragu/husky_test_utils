@@ -28,8 +28,8 @@ SEC_2020 = datetime(2020, 1, 1, tzinfo=timezone.utc).timestamp()
 
 # topic -> (label, full deserialization type or None for AnyMsg)
 DEFAULT_TOPICS = [
-    ("/Multiespectral/visible_camera/image_with_metadata", "visible", "meta"),
-    ("/Multiespectral/lwir_camera/image_with_metadata", "lwir", "meta"),
+    ("/Multispectral/visible_camera/image_with_metadata", "visible", "meta"),
+    ("/Multispectral/lwir_camera/image_with_metadata", "lwir", "meta"),
     ("/ouster/points", "ouster_points", None),
     ("/ouster/imu", "ouster_imu", None),
     ("/imu/data", "um7_imu", None),
@@ -114,7 +114,7 @@ def main():
 
     meta_cls = None
     try:
-        from multiespectral_acquire.msg import ImageWithMetadata as meta_cls  # noqa
+        from multispectral_acquire.msg import ImageWithMetadata as meta_cls  # noqa
     except Exception as e:  # pragma: no cover
         rospy.logwarn("ImageWithMetadata not importable (%s); camera topics read raw", e)
     from sensor_msgs.msg import NavSatFix

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-capture health summary for multiespectral_acquire (ros1) datasets.
+"""Per-capture health summary for multispectral_acquire (ros1) datasets.
 Usage: python3 analyze_capture.py <capture_dir> [<capture_dir> ...]
 """
 import os, sys, re, statistics as st

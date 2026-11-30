@@ -11,7 +11,7 @@ RequiresMountsFor=/media/administrator/data
 Type=simple
 # Not root: the dataset belongs to the user (group flirimaging for the FLIR SDK).
 User=administrator
-ExecStart=/bin/bash -c "echo '[fisheye_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_cameras.service] Run Husky Fisheye cameras ROS drivers'; exec /bin/bash $$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh fisheye"
+ExecStart=/bin/bash -c "echo '[fisheye_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_cameras.service] Run Husky Fisheye cameras ROS drivers'; exec /bin/bash $$(rospack find multispectral_acquire)/scripts/launch_with_timestamp.sh fisheye"
 
 # Allow graceful shutdown - cameras need time to close properly
 TimeoutStopSec=45

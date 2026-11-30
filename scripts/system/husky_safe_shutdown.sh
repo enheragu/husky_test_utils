@@ -8,7 +8,7 @@
 #      buffer handler that (re)connects meanwhile also sees false;
 #   2. wait until the session folders written in the last RECENT_MIN minutes
 #      have had no new file for QUIET_S seconds (at most MAX_WAIT_S);
-#   3. stop multiespectral_cameras + fisheye_cameras (together), then sensors;
+#   3. stop multispectral_cameras + fisheye_cameras (together), then sensors;
 #   4. sync;
 #   5. power off (skipped with --no-poweroff).
 #
@@ -23,7 +23,7 @@
 #   --dry-run            only report what would be done (implies --no-poweroff)
 #   --dataset-root DIR   default /media/administrator/data/images_eeha
 #   --rigs "R1 R2"       rig namespaces whose recording owner is asked to stop
-#                        (default "Multiespectral Fisheye")
+#                        (default "Multispectral Fisheye")
 #   --quiet-secs N       no new file for N s (default 3)
 #   --max-wait N         bound of the wait in step 2 [s] (default 30)
 #   --recent-min N       session folders written in the last N min (default 10)
@@ -36,8 +36,8 @@ export LC_ALL=C
 
 PROG=husky_safe_shutdown
 DATASET_ROOT=${HUSKY_DATASET_ROOT:-/media/administrator/data/images_eeha}
-RIGS=${HUSKY_RECORDING_RIGS:-"Multiespectral Fisheye"}
-CAMERA_UNITS="multiespectral_cameras.service fisheye_cameras.service"   # stopped together
+RIGS=${HUSKY_RECORDING_RIGS:-"Multispectral Fisheye"}
+CAMERA_UNITS="multispectral_cameras.service fisheye_cameras.service"   # stopped together
 LATER_UNITS="sensors.service"                                           # after the cameras
 QUIET_S=3
 MAX_WAIT_S=30

@@ -5,7 +5,7 @@
 # Addresses from the environment of husky_setup.sh when it is loaded.
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 OUSTER_IP=${HUSKY_LIDAR_IP:-169.254.252.240}
-CAMERA_IPS="${MULTIESPECTRAL_VISIBLE_IP:-192.168.4.5} ${MULTIESPECTRAL_LWIR_IP:-192.168.4.6}"
+CAMERA_IPS="${MULTISPECTRAL_VISIBLE_IP:-192.168.4.5} ${MULTISPECTRAL_LWIR_IP:-192.168.4.6}"
 fails=0
 pass() { printf '  PASS  %s\n' "$*"; }
 warn() { printf '  WARN  %s\n' "$*"; }

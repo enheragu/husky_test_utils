@@ -16,7 +16,7 @@ loaded by `husky_description` through `HUSKY_URDF_EXTRAS`, exported by
 | `gps_link` (GPS antenna) | `top_plate_front_link` | 0.08, 0, 0.245 m |
 
 The camera mount is the same 3D-printed part as on HITOS; its figures come from
-its CAD (`camera_pair_paralel_v2.scad` in the multiespectral_hw_mount
+its CAD (`camera_pair_paralel_v2.scad` in the multispectral_hw_mount
 repository): mount height 48.3 mm, focal points 25 mm behind the front of the
 model at the height of the model origin, Basler +15.75 mm and FLIR -16.8 mm to
 the side (32.55 mm baseline), the Ouster centred 5 mm ahead of the mount

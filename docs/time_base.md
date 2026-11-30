@@ -44,7 +44,7 @@ before the mark has ever been written. Both paths can be overridden
 (`HUSKY_CLOCK_LAST_GOOD`, `HUSKY_CLOCK_FLOOR_DATE`).
 
 Users: `wait_clock_sync.sh` (below), the launch scripts of
-multiespectral_acquire (a session started with an `invalid` clock gets a
+multispectral_acquire (a session started with an `invalid` clock gets a
 `_CLOCK-INVALID` suffix in its folder name), the session metadata of the
 capture, `post_boot_check.sh` and `_husky_ptp_status`.
 
@@ -136,7 +136,7 @@ under 1 ms.
 PTP normally carries TAI (UTC + 37 s). Here `phc2sys -O 0` keeps the PHCs on
 UTC, because the 2022 ouster-ros driver used on the Husky has no
 `ptp_utc_tai_offset` parameter: with UTC on the wire the Ouster stamps are UTC
-without any correction. The FLIR driver of multiespectral_acquire probes the
+without any correction. The FLIR driver of multispectral_acquire probes the
 camera clock and removes a 37 s TAI offset if the camera reports one (its time
 domain is then `ptp_tai_corrected` instead of `ptp_utc`).
 
@@ -158,8 +158,8 @@ crop at phase 0 is
 
 where `scan_offset` is the time from the scan start (the point cloud stamp) to
 the moment the sweep crosses the centre of the camera FOV crop
-(`fov_h_min_deg` -8.5 to `fov_h_max_deg` 19 in multiespectral_acquire's
-`multiespectral_launch.launch`).
+(`fov_h_min_deg` -8.5 to `fov_h_max_deg` 19 in multispectral_acquire's
+`multispectral_launch.launch`).
 
 The numbers:
 
@@ -171,10 +171,10 @@ The numbers:
   each 100 ms (circular mean of the cloud stamps + 51.36 ms), spread 0.2 ms.
   The 0.14 ms between the two values is below that spread, so the offset was
   not refined;
-- multiespectral_acquire's synthetic tests use 51.37 ms, the centre of the
+- multispectral_acquire's synthetic tests use 51.37 ms, the centre of the
   crop columns 487 to 565 of 1024. That is a test value, not a measurement.
 
-The visible camera of multiespectral_acquire is triggered so that its
+The visible camera of multispectral_acquire is triggered so that its
 mid-exposure falls on whole seconds of the same clock (any multiple of 0.1 s
 would do), so the paired scan crosses the camera FOV at the camera's
 mid-exposure. Nothing in

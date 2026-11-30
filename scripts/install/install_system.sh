@@ -25,8 +25,8 @@ REPO=/home/administrator/eeha/test_utils
 HM=/home/administrator/husky_noetic_ws/src/husky_manager
 UNIT_DIR=$REPO/systemctl_services
 # names without a suffix are .service units
-ENABLED_UNITS="roscore husky_base sensors localization nic_tuning ptp_phc2sys ptp_cameras_lidar husky_web_manager multiespectral_gui fisheye_gui husky_log_cleanup.timer"
-LINKED_UNITS="multiespectral_cameras fisheye_cameras husky_log_cleanup.service"
+ENABLED_UNITS="roscore husky_base sensors localization nic_tuning ptp_phc2sys ptp_cameras_lidar husky_web_manager multispectral_gui fisheye_gui husky_log_cleanup.timer"
+LINKED_UNITS="multispectral_cameras fisheye_cameras husky_log_cleanup.service"
 MASKED_UNITS="ptp4l phc2sys"
 SUDOERS_SRC=$HM/src/web_manager/sudoers.d/husky-manager
 SUDOERS_DST=/etc/sudoers.d/husky-manager

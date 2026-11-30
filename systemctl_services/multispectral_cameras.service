@@ -1,5 +1,5 @@
 [Unit]
-Description="bringup ros multiespectral cameras"
+Description="bringup ros multispectral cameras"
 After=roscore.service sensors.service nic_tuning.service ptp_cameras_lidar.service
 Requires=roscore.service
 # Wants, not Requires: a restart of sensors must not restart the capture.
@@ -12,7 +12,7 @@ RequiresMountsFor=/media/administrator/data
 Type=simple
 # Not root: the dataset belongs to the user (group flirimaging for the FLIR SDK).
 User=administrator
-ExecStart=/bin/bash -c "echo '[multiespectral_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[multiespectral_cameras.service] Run Husky Multiespectral cameras ROS drivers'; exec /bin/bash $$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh multiespectral"
+ExecStart=/bin/bash -c "echo '[multispectral_cameras.service] Setup environtment for systemctl run'; source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[multispectral_cameras.service] Run Husky Multispectral cameras ROS drivers'; exec /bin/bash $$(rospack find multispectral_acquire)/scripts/launch_with_timestamp.sh multispectral"
 
 # Allow graceful shutdown - cameras need time to close properly
 TimeoutStopSec=45

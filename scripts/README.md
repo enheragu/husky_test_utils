@@ -23,14 +23,14 @@ husky_check_sensors
 | `husky_launch_base` | Restart `husky_base.service` (motors, teleop, odometry) |
 | `husky_launch_sensors` | Report the PTP state, restart `sensors.service` |
 | `husky_launch_localization` | Report the PTP state, restart `localization.service` (dual EKF + NavSat) |
-| `husky_launch_multiespectral_camera` | Run the multiespectral cameras (Basler RGB + FLIR LWIR) in this terminal, as this user, with a timestamped session folder (not through `multiespectral_cameras.service`) |
+| `husky_launch_multispectral_camera` | Run the multispectral cameras (Basler RGB + FLIR LWIR) in this terminal, as this user, with a timestamped session folder (not through `multispectral_cameras.service`) |
 | `husky_launch_fisheye_cameras` | Same for the fisheye cameras (front + rear Basler) |
-| `husky_multiespectral_start_store` / `husky_multiespectral_stop_store` | Recording on/off for the Multiespectral rig (calls `/Multiespectral/recording_control/set_recording`) |
+| `husky_multispectral_start_store` / `husky_multispectral_stop_store` | Recording on/off for the Multispectral rig (calls `/Multispectral/recording_control/set_recording`) |
 | `husky_fisheye_start_store` / `husky_fisheye_stop_store` | Recording on/off for the Fisheye rig (calls `/Fisheye/recording_control/set_recording`) |
 | `husky_check_sensors` | Live frequency table for all sensor topics (`husky_manager check.launch`) |
 | `husky_make` | Build `~/husky_noetic_ws` (Release) from any folder |
 
-**F-key shortcuts** (interactive terminal only): F5=base, F6=sensors, F7=localization, F8=multiespectral, F9=fisheye, F10=sensor check.
+**F-key shortcuts** (interactive terminal only): F5=base, F6=sensors, F7=localization, F8=multispectral, F9=fisheye, F10=sensor check.
 
 The PTP report (`_husky_ptp_status`) shows whether `ptp_phc2sys` and `ptp_cameras_lidar` are active, the clock state when PTP started and the Ouster's PTP port state (`SLAVE` = locked). It changes nothing.
 
@@ -41,7 +41,7 @@ The PTP report (`_husky_ptp_status`) shows whether `ptp_phc2sys` and `ptp_camera
 | Variable | Value |
 |----------|-------|
 | `HUSKY_LIDAR_IP`, `HUSKY_LIDAR_IP_DEST` | Ouster address, and the enp2s0 address it sends to |
-| `MULTIESPECTRAL_VISIBLE_IP`, `MULTIESPECTRAL_LWIR_IP`, `FRONTAL_FISHEYE_IP`, `REAR_FISHEYE_IP` | GigE camera addresses |
+| `MULTISPECTRAL_VISIBLE_IP`, `MULTISPECTRAL_LWIR_IP`, `FRONTAL_FISHEYE_IP`, `REAR_FISHEYE_IP` | GigE camera addresses |
 | `HUSKY_PORT`, `IMU_PORT` (`HUSKY_IMU_PORT`), `DHT22_PORT`, `HUSKY_GPS_PORT` | serial ports of the base MCU, the UM7 IMU, the DHT22 and the GNSS receiver |
 | `HUSKY_URDF_EXTRAS`, `HUSKY_IMU_*`, `HUSKY_LIDAR_XYZ/RPY` | URDF extras and sensor poses |
 

@@ -3,7 +3,7 @@ function conky_checkProcesses()
         { name = "Husky Base", service = "husky_base" },
         { name = "Husky Sensors", service = "sensors" },
         { name = "Husky Localization", service = "localization" },
-        { name = "Multiespectral cameras", service = "multiespectral_cameras" },
+        { name = "Multispectral cameras", service = "multispectral_cameras" },
         { name = "Fisheye cameras", service = "fisheye_cameras" }
     }
 

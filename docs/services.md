@@ -19,8 +19,8 @@ absolute paths under `/home/administrator/eeha/test_utils`.
 | `sensors` | husky_manager `sensors_manager.launch` (Ouster, UM7, GNSS, GNSS time to chrony, DHT22) | root | yes | always |
 | `localization` | husky_manager `localization_manager.launch` (EKFs, navsat) | root | yes | always |
 | `husky_web_manager` | web dashboard, port 5050 | administrator | yes | on failure |
-| `multiespectral_gui`, `fisheye_gui` | camera GUIs, ports 5051 and 5052 | administrator | yes | on failure |
-| `multiespectral_cameras`, `fisheye_cameras` | multiespectral_acquire's `launch_*_with_timestamp.sh` (cameras, buffer handlers, session services) | root | no, on demand | no (the nodes respawn inside the launch) |
+| `multispectral_gui`, `fisheye_gui` | camera GUIs, ports 5051 and 5052 | administrator | yes | on failure |
+| `multispectral_cameras`, `fisheye_cameras` | multispectral_acquire's `launch_*_with_timestamp.sh` (cameras, buffer handlers, session services) | root | no, on demand | no (the nodes respawn inside the launch) |
 | `husky_log_cleanup.timer` | hourly `clean_ros_logs.sh` (see Logs) | root | yes | - |
 | `conky` | desktop widgets: `husky_conky_monitor.sh` waits for the X display and starts conky and the sensor checker as administrator | root | when enabled by hand | on failure |
 
@@ -29,7 +29,7 @@ script it runs uses `sudo -u administrator`), enabled by hand with
 `sudo systemctl enable /home/administrator/eeha/test_utils/systemctl_services/conky.service`.
 
 The camera units are started from the web dashboard (through the sudoers rules
-of husky_manager). The shell functions `husky_launch_multiespectral_camera`
+of husky_manager). The shell functions `husky_launch_multispectral_camera`
 and `husky_launch_fisheye_cameras` do not use the units: they run the same
 launch script in the foreground of the terminal, as the logged-in user, so
 the files they write belong to administrator instead of root.
@@ -39,9 +39,9 @@ the files they write belong to administrator instead of root.
 ```
 network ─ nic_tuning ─ ptp_phc2sys (after chrony, waits up to 90 s) ─ ptp_cameras_lidar
 roscore ─ husky_base ─ sensors (after nic_tuning and PTP; waits up to 180 s for the Ouster) ─ localization
-        └ husky_web_manager ─ multiespectral_gui, fisheye_gui
+        └ husky_web_manager ─ multispectral_gui, fisheye_gui
 graphical.target ─ conky
-on demand: multiespectral_cameras, fisheye_cameras (after sensors, nic_tuning and PTP; need the data disk)
+on demand: multispectral_cameras, fisheye_cameras (after sensors, nic_tuning and PTP; need the data disk)
 ```
 
 - Drivers start after `nic_tuning` (the ring change resets the links) and
@@ -72,9 +72,9 @@ SIGINT to the main process only, so the main process must be roslaunch
 itself: roslaunch then stops its nodes in order and the buffer handlers
 finish writing. Before the `exec`, SIGINT went to bash, roslaunch never saw
 it, and every stop ended in SIGKILL after `TimeoutStopSec` (7 out of 7
-multiespectral_cameras stops in the journal), killing the buffers mid-write.
+multispectral_cameras stops in the journal), killing the buffers mid-write.
 The camera and sensors units allow 45 s (`TimeoutStopSec=45`); a clean stop
-of the multiespectral capture took about 3 s.
+of the multispectral capture took about 3 s.
 
 ## Restart policies
 

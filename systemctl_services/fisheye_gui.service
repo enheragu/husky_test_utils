@@ -7,7 +7,7 @@ Requires=roscore.service
 [Service]
 Type=simple
 User=administrator
-ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_gui.service] Starting Fisheye GUI on port 5052'; exec /opt/ros/noetic/bin/roslaunch --wait multiespectral_acquire_gui fisheye_gui_launch.launch flask_port:=5052"
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; echo '[fisheye_gui.service] Starting Fisheye GUI on port 5052'; exec /opt/ros/noetic/bin/roslaunch --wait multispectral_acquire_gui fisheye_gui_launch.launch flask_port:=5052"
 Restart=on-failure
 RestartSec=5
 

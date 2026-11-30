@@ -29,7 +29,7 @@ if [[ $- == *i* ]]; then
 	bind -x '"\e[15~":"husky_launch_base"' 					# F5
 	bind -x '"\e[17~":"husky_launch_sensors"' 				# F6
 	bind -x '"\e[18~":"husky_launch_localization"'    		# F7
-	bind -x '"\e[19~":"husky_launch_multiespectral_camera"'	# F8
+	bind -x '"\e[19~":"husky_launch_multispectral_camera"'	# F8
 	bind -x '"\e[20~":"husky_launch_fisheye_cameras"'	    # F9	
 	bind -x '"\e[21~":"husky_check_sensors"' 				# F10		
 else
@@ -92,17 +92,17 @@ function husky_launch_sensors() {
 
 # Launch both Basler and LWIR camera pair, with a start goal already
 # posted
-function husky_launch_multiespectral_camera() 
+function husky_launch_multispectral_camera() 
 {
 	_husky_check_setup
-	bash "$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh" multiespectral
+	bash "$(rospack find multispectral_acquire)/scripts/launch_with_timestamp.sh" multispectral
 }
 
 # Launch both Fisheye cameras
 function husky_launch_fisheye_cameras() 
 {
 	_husky_check_setup
-	bash "$(rospack find multiespectral_acquire)/scripts/launch_with_timestamp.sh" fisheye
+	bash "$(rospack find multispectral_acquire)/scripts/launch_with_timestamp.sh" fisheye
 }
 
 ## Command to compile husky workspace from any path
@@ -133,8 +133,8 @@ function husky_launch_localization() {
 function _husky_set_recording() {  # _husky_set_recording <rig> true|false
 	rosservice call "/$1/recording_control/set_recording" "data: $2"
 }
-function husky_multiespectral_start_store() { _husky_set_recording Multiespectral true; }
-function husky_multiespectral_stop_store()  { _husky_set_recording Multiespectral false; }
+function husky_multispectral_start_store() { _husky_set_recording Multispectral true; }
+function husky_multispectral_stop_store()  { _husky_set_recording Multispectral false; }
 function husky_fisheye_start_store()        { _husky_set_recording Fisheye true; }
 function husky_fisheye_stop_store()         { _husky_set_recording Fisheye false; }
 

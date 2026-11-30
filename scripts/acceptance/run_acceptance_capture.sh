@@ -51,9 +51,9 @@ snapshot() {
     echo "--- git"; git -C "$MA_PKG/.." log -1 --oneline 2>/dev/null
 }
 
-MA_PKG=$(rospack find multiespectral_acquire 2>/dev/null)
+MA_PKG=$(rospack find multispectral_acquire 2>/dev/null)
 log "tag=$TAG duration=${DUR}s dev_ws=${DEV_WS:-<none>} session=$SESSION"
-log "multiespectral_acquire from: ${MA_PKG:-<not found>}"
+log "multispectral_acquire from: ${MA_PKG:-<not found>}"
 snapshot > "$OUT/pre.txt"
 
 for s in husky_base sensors localization; do
@@ -66,15 +66,15 @@ done
 
 log "launching cameras"
 CLEANUP="$MA_PKG/scripts/cleanup_stale_nodes.py"
-[ -f "$CLEANUP" ] && python3 "$CLEANUP" /Multiespectral 2>&1 | tee -a "$OUT/run.log"
-setsid roslaunch multiespectral_acquire multiespectral_launch.launch \
+[ -f "$CLEANUP" ] && python3 "$CLEANUP" /Multispectral 2>&1 | tee -a "$OUT/run.log"
+setsid roslaunch multispectral_acquire multispectral_launch.launch \
     dataset_output_path:="$DATA_ROOT" session_folder:="$SESSION" > "$OUT/cameras.log" 2>&1 &
 LPID=$!
 
 ready=0
 for _ in $(seq 1 60); do
-    if timeout 3 rostopic echo -n 1 /Multiespectral/visible_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 \
-       && timeout 3 rostopic echo -n 1 /Multiespectral/lwir_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1; then
+    if timeout 3 rostopic echo -n 1 /Multispectral/visible_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 \
+       && timeout 3 rostopic echo -n 1 /Multispectral/lwir_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1; then
         ready=1; break
     fi
     sleep 2
@@ -109,10 +109,10 @@ sleep 1
 STRETCHES=${STRETCHES:-1}
 for k in $(seq 1 "$STRETCHES"); do
     log "recording ON (stretch $k/$STRETCHES)"
-    rosservice call /Multiespectral/recording_control/set_recording "data: true" >/dev/null
+    rosservice call /Multispectral/recording_control/set_recording "data: true" >/dev/null
     sleep $(( DUR / STRETCHES ))
     log "recording OFF"
-    rosservice call /Multiespectral/recording_control/set_recording "data: false" >/dev/null
+    rosservice call /Multispectral/recording_control/set_recording "data: false" >/dev/null
     [ "$k" -lt "$STRETCHES" ] && sleep 8
 done
 wait "$PPID_PROBE"

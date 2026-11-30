@@ -88,7 +88,7 @@ capture.
 
 The pairing checks of the capture package itself, one PASS/FAIL line per
 check with the numbers behind it and a final `RESULT:` line (also copied into
-`run.log`). The checks are defined and documented in multiespectral_acquire.
+`run.log`). The checks are defined and documented in multispectral_acquire.
 
 ## Respawn test (`respawn_test.sh`)
 

@@ -24,7 +24,7 @@ ${color #FFFFFF}${font Ubuntu:bold:size=13}Command shortcuts ${hr}$font
 ${color #FFFFFF}${font Ubuntu:size=9}· F5:   Launch Robot base
 ${color #FFFFFF}${font Ubuntu:size=9}· F6:   Launch Robot sensors
 ${color #FFFFFF}${font Ubuntu:size=9}· F7:   Launch Roboc Localization
-${color #FFFFFF}${font Ubuntu:size=9}· F8:   Launch Multiespectral camera
+${color #FFFFFF}${font Ubuntu:size=9}· F8:   Launch Multispectral camera
 ${color #FFFFFF}${font Ubuntu:size=9}· F9:   Launch Fisheye cameras
 ${color #FFFFFF}${font Ubuntu:size=9}· F10:  Hz Check table
 ${color #2C001E}$hr${font}

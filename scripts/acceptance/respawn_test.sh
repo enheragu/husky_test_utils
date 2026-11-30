@@ -17,30 +17,30 @@ S=$DATA_ROOT/mult_$SESSION
 log() { echo "[$(date +%T)] $*" | tee -a "$OUT/run.log"; }
 count() { ls "$S/$1" 2>/dev/null | grep -c '\.yaml$'; }
 
-python3 "$(rospack find multiespectral_acquire)/scripts/cleanup_stale_nodes.py" /Multiespectral | tee -a "$OUT/run.log"
-setsid roslaunch multiespectral_acquire multiespectral_launch.launch dataset_output_path:="$DATA_ROOT" \
+python3 "$(rospack find multispectral_acquire)/scripts/cleanup_stale_nodes.py" /Multispectral | tee -a "$OUT/run.log"
+setsid roslaunch multispectral_acquire multispectral_launch.launch dataset_output_path:="$DATA_ROOT" \
     session_folder:="$SESSION" > "$OUT/cameras.log" 2>&1 &
 LPID=$!
 for _ in $(seq 1 90); do
-    timeout 3 rostopic echo -n 1 /Multiespectral/lwir_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 \
-      && timeout 3 rostopic echo -n 1 /Multiespectral/visible_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 && break
+    timeout 3 rostopic echo -n 1 /Multispectral/lwir_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 \
+      && timeout 3 rostopic echo -n 1 /Multispectral/visible_camera/image_with_metadata/metadata/frame_counter >/dev/null 2>&1 && break
     sleep 2
 done
 log "cameras up"
-rosservice call /Multiespectral/recording_control/set_recording "data: true" >/dev/null
+rosservice call /Multispectral/recording_control/set_recording "data: true" >/dev/null
 sleep 25
 log "visible=$(count visible) lwir=$(count lwir) before kill -9 basler"
 ref=$(ls "$S/visible" | grep png | head -5 | tail -1); ref_mtime=$(stat -c %Y "$S/visible/$ref" 2>/dev/null)
 pkill -9 -f basler_camera_handler && log "killed -9 basler_camera_handler (ref file $ref)"
 sleep 60
 log "visible=$(count visible) lwir=$(count lwir) after basler respawn window"
-rosnode kill /Multiespectral/lwir_camera >/dev/null 2>&1 && log "rosnode kill lwir_camera"
+rosnode kill /Multispectral/lwir_camera >/dev/null 2>&1 && log "rosnode kill lwir_camera"
 sleep 40
 log "visible=$(count visible) lwir=$(count lwir) after lwir soft kill"
 pkill -9 -f flir_camera_handler && log "killed -9 flir_camera_handler"
 sleep 45
 log "visible=$(count visible) lwir=$(count lwir) after lwir kill -9"
-rosservice call /Multiespectral/recording_control/set_recording "data: false" >/dev/null
+rosservice call /Multispectral/recording_control/set_recording "data: false" >/dev/null
 sleep 3
 t0=$(date +%s.%N)
 kill -INT -- -"$LPID"

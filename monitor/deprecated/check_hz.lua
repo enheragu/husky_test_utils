@@ -36,8 +36,8 @@ end
 
 function conky_camerasHz()
     local monitor_items = {
-        {name = "Multiespectral - visible", topic = "/Multiespectral/visible_camera/compressed"},
-        {name = "Multiespectral - lwir", topic = "/Multiespectral/lwir_camera/compressed"},
+        {name = "Multispectral - visible", topic = "/Multispectral/visible_camera/compressed"},
+        {name = "Multispectral - lwir", topic = "/Multispectral/lwir_camera/compressed"},
         {name = "Fisheye - frontal", topic = "/Fisheye/frontal_camera/compressed"},
         {name = "Fisheye - rear", topic = "/Fisheye/rear_camera/compressed"}
     }

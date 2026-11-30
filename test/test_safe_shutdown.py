@@ -28,7 +28,7 @@ echo "$(date +%s.%N) sudo $*" >> "$STUB_LOG"
 shift
 if [ -n "${STUB_SUDO_FAIL:-}" ]; then echo "sudo: a password is required" >&2; exit 1; fi
 case "$*" in
-  "/usr/bin/systemctl stop multiespectral_cameras.service"|\
+  "/usr/bin/systemctl stop multispectral_cameras.service"|\
   "/usr/bin/systemctl stop fisheye_cameras.service"|\
   "/usr/bin/systemctl stop sensors.service")
      sleep "${STUB_STOP_DELAY:-0.2}"; echo inactive > "$STUB_STATE/$3"
@@ -53,7 +53,7 @@ exit 1
 ''',
     'rosservice': r'''
 if [ "$1" = list ]; then
-  for rig in ${STUB_RIGS-Multiespectral Fisheye}; do echo "/$rig/recording_control/set_recording"; done; exit 0
+  for rig in ${STUB_RIGS-Multispectral Fisheye}; do echo "/$rig/recording_control/set_recording"; done; exit 0
 fi
 if [ "$1" = call ]; then echo "$(date +%s.%N) call $2 $3 $4" >> "$STUB_LOG"; echo "success: True"; echo 'message: "recording OFF"'; exit 0; fi
 exit 1
@@ -132,18 +132,18 @@ class TestSafeShutdown(unittest.TestCase):
         offs = [c for c in calls if c.startswith('call ')]
         self.assertEqual(sorted(offs), [
             'call /Fisheye/recording_control/set_recording data: false',
-            'call /Multiespectral/recording_control/set_recording data: false'])
+            'call /Multispectral/recording_control/set_recording data: false'])
         self.assertFalse([c for c in calls if c.startswith('rostopic ')], 'must never publish the topic')
         stops = [c for c in calls if c.startswith('sudo')]
         self.assertEqual(sorted(stops[:2]), ['sudo -n /usr/bin/systemctl stop fisheye_cameras.service',
-                                             'sudo -n /usr/bin/systemctl stop multiespectral_cameras.service'])
+                                             'sudo -n /usr/bin/systemctl stop multispectral_cameras.service'])
         self.assertEqual(stops[2:], ['sudo -n /usr/bin/systemctl stop sensors.service'])
         self.assertNotIn('POWEROFF', calls)
         order = lambda prefix: max(i for i, c in enumerate(calls) if c.startswith(prefix))  # noqa: E731
         first = lambda prefix: min(i for i, c in enumerate(calls) if c.startswith(prefix))  # noqa: E731
         # publish -> camera stops -> publishers ended -> sensors -> sync
         self.assertLess(order('call '), first('sudo -n /usr/bin/systemctl stop multi'))
-        self.assertLess(order('stopped multiespectral'), first('sudo -n /usr/bin/systemctl stop sensors'))
+        self.assertLess(order('stopped multispectral'), first('sudo -n /usr/bin/systemctl stop sensors'))
         self.assertLess(order('stopped fisheye'), first('sudo -n /usr/bin/systemctl stop sensors'))
         self.assertLess(order('stopped sensors'), first('sync'))
         self.assertIn('capture stopped cleanly', out)
@@ -182,7 +182,7 @@ class TestSafeShutdown(unittest.TestCase):
 
     def test_master_down_and_inactive_units(self):
         self.session()
-        for u in ('multiespectral_cameras.service', 'fisheye_cameras.service', 'sensors.service'):
+        for u in ('multispectral_cameras.service', 'fisheye_cameras.service', 'sensors.service'):
             with open(os.path.join(self.state, u), 'w') as f:
                 f.write('inactive\n')
         rc, out, dt = self.run_script('--no-poweroff', '--quiet-secs', '1', env={'STUB_MASTER_DOWN': '1'})

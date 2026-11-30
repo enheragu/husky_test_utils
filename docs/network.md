@@ -10,7 +10,7 @@ The OBC has two NICs for sensors, each with its own PTP hardware clock
 
 eno1 goes to the router and wlp3s0 is the WiFi; neither is touched by this
 repository. The addresses are exported by `husky_setup.sh` (`HUSKY_LIDAR_IP`,
-`MULTIESPECTRAL_VISIBLE_IP`, ...).
+`MULTISPECTRAL_VISIBLE_IP`, ...).
 
 The Ouster's 169.254.252.240 is a static IP saved in the sensor (its API
 `/api/v1/system/network/ipv4/override`). Without it the Ouster takes a
@@ -72,7 +72,7 @@ driver:
   `ptp_phc2sys`, `ptp_cameras_lidar`, `sensors` and the camera units.
 - **Socket buffers**: `net.core.rmem_default` 25 MiB, `rmem_max` at least that
   (it is already 32 MiB on this OBC) and `netdev_max_backlog` 5000. These are
-  the values multiespectral_acquire's former `setup_gige_network.sh`
+  the values multispectral_acquire's former `setup_gige_network.sh`
   intended; this unit replaced it. Note that `rmem_default` applies to every socket of
   the system, not only to the camera streams.
 

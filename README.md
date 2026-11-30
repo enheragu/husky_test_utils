@@ -47,7 +47,7 @@ Not done by the installer:
 
 ## Shell Environment
 
-The entry point is `husky_setup.sh`, sourced from `~/.bashrc` and by the systemd units. `husky_ros_setup` sources the catkin workspace, sets the ROS master, mounts the data disk and exports the device addresses and serial ports; the other functions start the parts of the robot. F-key shortcuts in an interactive terminal: F5 base, F6 sensors, F7 localization, F8 multiespectral cameras, F9 fisheye cameras, F10 sensor check. All functions: [scripts/README.md](scripts/README.md).
+The entry point is `husky_setup.sh`, sourced from `~/.bashrc` and by the systemd units. `husky_ros_setup` sources the catkin workspace, sets the ROS master, mounts the data disk and exports the device addresses and serial ports; the other functions start the parts of the robot. F-key shortcuts in an interactive terminal: F5 base, F6 sensors, F7 localization, F8 multispectral cameras, F9 fisheye cameras, F10 sensor check. All functions: [scripts/README.md](scripts/README.md).
 
 ## Systemd Services
 
@@ -106,5 +106,5 @@ See [python/README.md](python/README.md) for usage.
 | Repository | Relation |
 |------------|----------|
 | [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web dashboard (port 5050), sensor checker, GNSS time to chrony, sudoers rules — managed by the systemd units defined here |
-| [multiespectral_acquire](https://github.com/enheragu/multiespectral_acquire) | Camera drivers, buffer sync pipeline, and camera GUIs — launched by the `multiespectral_cameras` and `fisheye_cameras` units |
+| [multispectral_acquire](https://github.com/enheragu/multispectral_acquire) | Camera drivers, buffer sync pipeline, and camera GUIs — launched by the `multispectral_cameras` and `fisheye_cameras` units |
 | [nmea_navsat_driver](https://github.com/enheragu/nmea_navsat_driver) | GNSS driver fork that publishes the receiver's UTC time (needs the sentences enabled by `ts100_enable_time_logs.py`) |
