@@ -20,6 +20,9 @@ absolute paths under `/home/administrator/eeha/test_utils`.
 | `localization` | husky_manager `localization_manager.launch` (EKFs, navsat) | root | yes | always |
 | `husky_web_manager` | web manager, port 5050 | administrator | yes | on failure |
 | `multispectral_gui`, `fisheye_gui` | camera GUIs, ports 5051 and 5052 | administrator | yes | on failure |
+| `nav_gui` | husky_navigation's navigation GUI, port 5053 | administrator | yes, if installed | on failure |
+| `slam` | husky_navigation `robot.launch mode:=localize` (LiDAR odometry, localization in the map, map session) | administrator | no, on demand | on failure |
+| `autonomy` | husky_navigation `robot.launch mode:=autonomy` (route manager, planner, velocity gate) | administrator | never | no |
 | `multispectral_cameras`, `fisheye_cameras` | multispectral_acquire's `launch_with_timestamp.sh multispectral` / `fisheye` (cameras, buffer handlers, session services) | administrator | no, on demand | no (the nodes respawn inside the launch) |
 | `husky_log_cleanup.timer` | hourly `clean_ros_logs.sh` (see Logs) | root | yes | - |
 | `conky` | desktop widgets: `husky_conky_monitor.sh` waits for the X display and starts conky and the sensor checker as administrator | root | when enabled by hand | on failure |
@@ -40,9 +43,10 @@ script in the foreground of the terminal.
 ```
 network ─ nic_tuning ─ ptp_phc2sys (after chrony, waits up to 90 s) ─ ptp_cameras_lidar
 roscore ─ husky_base ─ sensors (after nic_tuning and PTP; waits up to 180 s for the Ouster) ─ localization
-        └ husky_web_manager ─ multispectral_gui, fisheye_gui
+        └ husky_web_manager ─ multispectral_gui, fisheye_gui, nav_gui
 graphical.target ─ conky
 on demand: multispectral_cameras, fisheye_cameras (after sensors, nic_tuning and PTP; need the data disk)
+           slam (after sensors and localization) ─ autonomy
 ```
 
 - Drivers start after `nic_tuning` (the ring change resets the links) and
@@ -63,6 +67,27 @@ on demand: multispectral_cameras, fisheye_cameras (after sensors, nic_tuning and
   `After=`/`Wants=conky` in a boot unit makes an ordering cycle, and systemd
   breaks it by dropping units such as `husky_base` and `sensors` from the
   boot (`post_boot_check.sh` looks for "ordering cycle" in the boot log).
+
+## Odometry, SLAM and autonomy
+
+Three units, each usable without the next one:
+
+- `localization` is the odometry (wheels, UM7, GNSS). It is always on: the
+  captures store it and the SLAM needs its `odom → base_link`. It goes on if
+  the SLAM stops or loses the LiDAR.
+- `slam` places the robot in the map. It is on demand until its CPU use next
+  to a capture has been measured on the robot; to start it at boot, move it
+  from `LINKED_UNITS` to `ENABLED_UNITS` in `install_system.sh`.
+- `autonomy` wants `slam` (starting it starts both) and is `PartOf=` it
+  (stopping or restarting `slam` does the same to it). It has no `Restart=` and
+  no `[Install]`, and starts disarmed: only the operator, in the navigation
+  GUI, lets the robot move.
+
+The three navigation units call `husky_nav_setup` after the usual environment:
+husky_navigation is a separate workspace (`HUSKY_NAV_WS`, default
+`~/nav_ws`) whose Python packages go first on the path, and the capture keeps
+the system ones. Without that workspace, `slam` and `autonomy` refuse to start
+(`AssertPathExists=`) and `nav_gui` is skipped at boot (`ConditionPathExists=`).
 
 ## Clean stops
 
@@ -122,9 +147,10 @@ which aborts the whole launch when a variable is unset.
 
 ## Safe shutdown
 
-`scripts/system/husky_safe_shutdown.sh` ends a capture day. Its usage is in
+`scripts/system/husky_safe_shutdown.sh` ends the day. Its usage is in
 the [services README](../systemctl_services/README.md#stopping); the design:
 
+- `autonomy` goes first, so the robot is not moving while the rest stops.
 - Recording OFF is requested from each rig's recording owner, through
   `/<rig>/recording_control/set_recording` (`data: false`); the script never
   publishes the recording topics. A rig whose service is absent has nothing
@@ -134,8 +160,11 @@ the [services README](../systemctl_services/README.md#stopping); the design:
   mtime of the session folders written in the last 10 min and their sensor
   subfolders says when the last file was written. The script waits for 3 s
   without a new file, at most 30 s.
-- Both camera units are stopped in parallel, then `sensors`, then `sync`,
-  then `shutdown -h now`.
+- The units that write data (both camera units and `slam`, which closes its map
+  session) are stopped in parallel. `rosbag record` processes started by hand
+  then get SIGINT and up to 20 s: a recorder killed by the power-off leaves its
+  last bag as `.active`, to be reindexed. `sensors` is next, then `sync`, then
+  `shutdown -h now`.
 - It runs as administrator and every privileged command goes through
   `sudo -n` with exactly the command line of a NOPASSWD rule of husky_manager's
   `src/web_manager/sudoers.d/husky-manager` (sudo matches the path and the
@@ -154,7 +183,7 @@ Its tests are in [`test/`](../test/README.md).
 - roslaunch also writes per-node files to `~/.ros/log/<run id>/`: under
   `/root/.ros/log` for the root units (`husky_base`, `sensors`,
   `localization`) and `/home/administrator/.ros/log` for roscore, the web
-  manager, the GUIs, the camera units and the shell functions.
+  manager, the GUIs, the camera and navigation units and the shell functions.
   `husky_log_cleanup.timer` runs `scripts/system/clean_ros_logs.sh` every hour
   (and after boot if a run was missed): run folders not modified for 7 days
   are deleted, except the current one, and any `.log` file above 200 MB is

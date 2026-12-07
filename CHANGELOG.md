@@ -4,6 +4,10 @@ Note: the version is defined in the [VERSION](VERSION) file at the root of the r
 
 Versioning note: semantic versioning. Minor releases mark visible feature jumps; patch releases cover bugfixes and maintenance updates, including docs/help polish that does not change behavior. Renamed services, shell functions or environment variables count as breaking changes. Versions prior to 1.0.0 were reconstructed from the git history, each pinned to the last commit of its version.
 
+## Unreleased
+- Feature: services for the SLAM, the autonomous navigation and its GUI (husky_navigation). The GUI starts at boot, the SLAM and the autonomy on demand, the autonomy always disarmed; run the system installer again after updating.
+- Feature: the safe shutdown stops everything: first the autonomy, then the captures, the SLAM and any rosbag being recorded.
+
 ## [1.0.1](https://github.com/enheragu/test_utils/tree/v1.0.1) - 2026-11-30
 - Feature: offline estimate of the motion blur of every visible frame from its exposure and the IMU (`blur_estimate.py`).
 - Bugfix: the capture analysis printed the visible exposure in the wrong unit; it also reports the gain of every frame.

@@ -19,6 +19,9 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 | `husky_web_manager` | web manager, port 5050 | administrator | yes |
 | `multispectral_gui` | Multispectral camera GUI, port 5051 | administrator | yes |
 | `fisheye_gui` | Fisheye camera GUI, port 5052 | administrator | yes |
+| `nav_gui` | navigation GUI, port 5053 (husky_navigation); skipped if husky_navigation is not installed | administrator | yes |
+| `slam` | LiDAR odometry, localization in the map and map session (husky_navigation `robot.launch mode:=localize`) | administrator | no, on demand |
+| `autonomy` | route manager, planner and velocity gate (husky_navigation `robot.launch mode:=autonomy`), always disarmed at the start | administrator | never |
 | `multispectral_cameras` | Multispectral rig: Basler visible + FLIR LWIR, buffer handlers, session services | administrator | no, on demand |
 | `fisheye_cameras` | Fisheye rig: front + rear Basler | administrator | no, on demand |
 | `husky_log_cleanup.timer` | hourly `husky_log_cleanup.service`: old and oversized ROS logs | root | yes |
@@ -28,7 +31,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 
 [`scripts/install/install_system.sh`](../scripts/install/install_system.sh)
 links every unit except `conky`, enables all of them except the two camera
-units (started on demand) and `husky_log_cleanup.service` (started by its
+units, `slam` and `autonomy` (started on demand) and `husky_log_cleanup.service` (started by its
 timer), and masks the stock linuxptp `ptp4l` and `phc2sys` units (see the
 [README](../README.md#system-installation) for everything else it does):
 
@@ -47,8 +50,8 @@ sudo systemctl enable /home/administrator/eeha/test_utils/systemctl_services/con
 
 ```
 nic_tuning ─ ptp_phc2sys ─ ptp_cameras_lidar
-roscore ─ husky_base ─ sensors ─ localization
-        └ husky_web_manager ─ multispectral_gui, fisheye_gui
+roscore ─ husky_base ─ sensors ─ localization ─ (slam ─ autonomy)
+        └ husky_web_manager ─ multispectral_gui, fisheye_gui, nav_gui
 ```
 
 `sensors` and the camera units start after `nic_tuning` and the PTP
@@ -64,20 +67,26 @@ and finish writing. The shell functions `husky_launch_multispectral_camera`
 and `husky_launch_fisheye_cameras` do not use the units: they run the same
 launch in the terminal.
 
+`slam` and `autonomy` are started and stopped from the web manager or the
+navigation GUI. Starting `autonomy` also starts `slam`; stopping `slam` stops
+`autonomy`. The robot moves on its own only after the operator arms it in the
+navigation GUI.
+
 ### Stopping
 
 To end a capture day, run as administrator:
 
 ```sh
-~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh                 # stop the capture safely, then power off
-~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh --no-poweroff   # stop the capture only
+~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh                 # stop everything safely, then power off
+~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh --no-poweroff   # stop everything, stay on
 ~/eeha/test_utils/scripts/system/husky_safe_shutdown.sh --dry-run       # only report what it would do
 ```
 
-It turns recording off on both rigs through their recording owners
+It stops `autonomy` first, so the robot stands still, turns recording off on both rigs through their recording owners
 (`/<rig>/recording_control/set_recording`), waits until no new file has been written for
-3 s (at most 30 s), stops `multispectral_cameras` and `fisheye_cameras`, then
-`sensors`, runs `sync` and powers off. It never asks for a password: it needs
+3 s (at most 30 s), stops `multispectral_cameras`, `fisheye_cameras` and
+`slam`, closes any `rosbag record` still running, stops `sensors`, runs `sync`
+and powers off. It never asks for a password: it needs
 the NOPASSWD rules of husky_manager's `src/web_manager/sudoers.d/husky-manager`
 (installed by `install_system.sh`), including `/usr/sbin/shutdown -h now`.
 `--help` lists the other options. Exit codes: 0 done, 1 usage error, 2 done

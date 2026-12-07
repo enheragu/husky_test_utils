@@ -51,9 +51,9 @@ The entry point is `husky_setup.sh`, sourced from `~/.bashrc` and by the systemd
 
 ## Systemd Services
 
-The robot software runs as systemd units: PTP and NIC tuning, roscore, the Husky base, sensors, localization, the web manager and camera GUIs at boot, and the two camera rigs on demand. Unit list, users and usage: [systemctl_services/README.md](systemctl_services/README.md); boot order, dependencies, clean stops and logs: [docs/services.md](docs/services.md).
+The robot software runs as systemd units: PTP and NIC tuning, roscore, the Husky base, sensors, localization, the web manager and the GUIs at boot, and the two camera rigs, the SLAM and the autonomy on demand. Unit list, users and usage: [systemctl_services/README.md](systemctl_services/README.md); boot order, dependencies, clean stops and logs: [docs/services.md](docs/services.md).
 
-To end a capture day without losing data, run `scripts/system/husky_safe_shutdown.sh` ([usage](systemctl_services/README.md#stopping)).
+To end the day without losing data (it stops the autonomy, the captures, the SLAM and any rosbag), run `scripts/system/husky_safe_shutdown.sh` ([usage](systemctl_services/README.md#stopping)).
 
 ## Acceptance Tools
 
@@ -105,4 +105,5 @@ See [python/README.md](python/README.md) for usage.
 |------------|----------|
 | [husky_manager](https://github.com/enheragu/husky_manager) | Launch files, web manager (port 5050), sensor checker, GNSS time to chrony, Ouster PTP guard, sudoers rules; run by the systemd units defined here |
 | [multispectral_acquire](https://github.com/enheragu/multispectral_acquire) | Camera drivers, buffer sync pipeline and camera GUIs; run by the `multispectral_cameras`, `fisheye_cameras`, `multispectral_gui` and `fisheye_gui` units |
+| [husky_navigation](https://github.com/enheragu/husky_navigation) | SLAM, autonomous navigation and its GUI; run by the `slam`, `autonomy` and `nav_gui` units |
 | [nmea_navsat_driver](https://github.com/enheragu/nmea_navsat_driver) | GNSS driver fork that publishes the receiver's UTC time (needs the sentences enabled by `ts100_enable_time_logs.py`) |

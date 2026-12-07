@@ -20,6 +20,7 @@ husky_check_sensors
 | Function | Description |
 |----------|-------------|
 | `husky_ros_setup` | Source the catkin workspace (`~/husky_noetic_ws`), set `ROS_MASTER_URI`/`ROS_HOSTNAME`, mount the data disk, export device addresses and serial ports, bind the F-keys |
+| `husky_nav_setup` | Add the husky_navigation workspace (`HUSKY_NAV_WS`, default `~/nav_ws`) to this terminal; not part of `husky_ros_setup` |
 | `husky_launch_base` | Restart `husky_base.service` (motors, teleop, odometry) |
 | `husky_launch_sensors` | Report the PTP state, restart `sensors.service` |
 | `husky_launch_localization` | Report the PTP state, restart `localization.service` (dual EKF + NavSat) |

@@ -2,7 +2,9 @@ function conky_checkProcesses()
     local processes = {
         { name = "Husky Base", service = "husky_base" },
         { name = "Husky Sensors", service = "sensors" },
-        { name = "Husky Localization", service = "localization" },
+        { name = "Husky Odometry", service = "localization" },
+        { name = "SLAM", service = "slam" },
+        { name = "Autonomy", service = "autonomy" },
         { name = "Multispectral cameras", service = "multispectral_cameras" },
         { name = "Fisheye cameras", service = "fisheye_cameras" }
     }

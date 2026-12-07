@@ -1,0 +1,17 @@
+[Unit]
+Description="Navigation GUI - web interface for the map, the routes and the autonomy (husky_navigation)"
+After=network.target husky_web_manager.service
+Wants=network.target
+Requires=roscore.service
+# Condition, not Assert: without husky_navigation installed the boot just skips it
+ConditionPathExists=/home/administrator/nav_ws/devel/setup.bash
+
+[Service]
+Type=simple
+User=administrator
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; husky_nav_setup || exit 1; echo '[nav_gui.service] Starting navigation GUI on port 5053'; exec /opt/ros/noetic/bin/roslaunch --wait nav_gui nav_gui.launch flask_port:=5053 mode_control:=systemd"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

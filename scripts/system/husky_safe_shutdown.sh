@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Stop the capture without losing data, then power the robot off.
+# Stop everything that moves the robot or writes data, then power the robot off.
 #
 #   husky_safe_shutdown.sh [--no-poweroff] [--dry-run] [options]
 #
-#   1. recording OFF: ask each rig's recording owner through
+#   1. stop autonomy: the robot stops before anything else does;
+#   2. recording OFF: ask each rig's recording owner through
 #      /<rig>/recording_control/set_recording (data: false); the recording
 #      topics are never published here;
-#   2. wait until the session folders written in the last RECENT_MIN minutes
+#   3. wait until the session folders written in the last RECENT_MIN minutes
 #      have had no new file for QUIET_S seconds (at most MAX_WAIT_S);
-#   3. stop multispectral_cameras + fisheye_cameras (together), then sensors;
-#   4. sync;
-#   5. power off (skipped with --no-poweroff).
+#   4. stop multispectral_cameras + fisheye_cameras + slam (together; slam closes
+#      its map session), then any `rosbag record` still running (SIGINT, so the
+#      bag is closed), then sensors;
+#   5. sync;
+#   6. power off (skipped with --no-poweroff).
 #
 # Runs as administrator: the stop/poweroff commands go through `sudo -n` with
 # the exact NOPASSWD rules of husky_manager/src/web_manager/sudoers.d/husky-manager
@@ -19,13 +22,13 @@
 # Log: stdout and the journal (`journalctl -t husky_safe_shutdown`).
 #
 # Options:
-#   --no-poweroff        do steps 1-4 only (stop the capture safely)
+#   --no-poweroff        do steps 1-5 only (stop everything safely)
 #   --dry-run            only report what would be done (implies --no-poweroff)
 #   --dataset-root DIR   default /media/administrator/data/images_eeha
 #   --rigs "R1 R2"       rig namespaces whose recording owner is asked to stop
 #                        (default "Multispectral Fisheye")
 #   --quiet-secs N       no new file for N s (default 3)
-#   --max-wait N         bound of the wait in step 2 [s] (default 30)
+#   --max-wait N         bound of the wait in step 3 [s] (default 30)
 #   --recent-min N       session folders written in the last N min (default 10)
 #
 # Exit codes: 0 done; 1 usage; 2 done with warnings (see log); 3 power-off
@@ -37,8 +40,11 @@ export LC_ALL=C
 PROG=husky_safe_shutdown
 DATASET_ROOT=${HUSKY_DATASET_ROOT:-/media/administrator/data/images_eeha}
 RIGS=${HUSKY_RECORDING_RIGS:-"Multispectral Fisheye"}
-CAMERA_UNITS="multispectral_cameras.service fisheye_cameras.service"   # stopped together
-LATER_UNITS="sensors.service"                                           # after the cameras
+FIRST_UNITS="autonomy.service"
+WRITER_UNITS="multispectral_cameras.service fisheye_cameras.service slam.service"   # stopped together
+LATER_UNITS="sensors.service"                                           # after everything that reads them
+ROSBAG_PATTERN=${ROSBAG_PATTERN:-'/rosbag/record( |$)'}                 # pgrep -f, recorders started by hand
+BAG_TIMEOUT=${BAG_TIMEOUT:-20}                                          # to close the bags [s]
 QUIET_S=3
 MAX_WAIT_S=30
 RECENT_MIN=10
@@ -61,10 +67,11 @@ log() {  # log LEVEL message...
     local level=$1 prio
     shift
     printf '%s [%s] %s\n' "$(date '+%F %T')" "$level" "$*"
-    case $level in INFO) prio=info ;; WARN) prio=warning ;; *) prio=err ;; esac
+    case $level in INFO|STEP) prio=info ;; WARN) prio=warning ;; *) prio=err ;; esac
     command -v logger >/dev/null 2>&1 && logger -t "$PROG" -p "user.$prio" -- "$level: $*" 2>/dev/null
     return 0
 }
+step() { log STEP "$*"; }   # start of a step: the web manager shows them as a checklist
 warn() { log WARN "$*"; warnings=$((warnings + 1)); }
 uptime_s() { cut -d' ' -f1 /proc/uptime; }
 elapsed() { awk -v a="$1" -v b="$(uptime_s)" 'BEGIN { printf "%.1f", b - a }'; }
@@ -99,7 +106,7 @@ fi
 
 trap 'log WARN "interrupted"; exit 2' INT TERM
 
-# ---- 1. recording OFF ---------------------------------------------------------
+# ---- 2. recording OFF ---------------------------------------------------------
 ros_ready() {  # 0 ready, 1 not reachable (warned), 2 skipped by --dry-run
     if ! command -v rostopic >/dev/null 2>&1 || [ -z "${ROS_MASTER_URI:-}" ]; then
         # Same environment as the systemd units. Not in a dry run: husky_ros_setup
@@ -147,7 +154,7 @@ recording_off() {
     done
 }
 
-# ---- 2. wait until no new files -------------------------------------------------
+# ---- 3. wait until no new files -------------------------------------------------
 # A file created (or renamed into place) in a folder updates the folder's mtime,
 # so the newest mtime of the session folders and their sensor subfolders tells
 # when the buffer handlers wrote their last file.
@@ -189,7 +196,7 @@ wait_quiet() {
     done
 }
 
-# ---- 3. stop the services ---------------------------------------------------------
+# ---- 1, 4. stop the services and the recorders ---------------------------------------
 stop_unit() {  # returns 1 on a problem (runs in a subshell for the parallel stop)
     local u=$1 state out rc t0
     state=$(systemctl is-active "$u" 2>/dev/null)
@@ -217,15 +224,45 @@ stop_unit() {  # returns 1 on a problem (runs in a subshell for the parallel sto
     return 1
 }
 
+stop_rosbags() {  # recorders outside the units (record_slam_bag.sh, a terminal)
+    local pids pid t0
+    pids=$(pgrep -f "$ROSBAG_PATTERN" | paste -sd' ')
+    if [ -z "$pids" ]; then
+        log INFO "no rosbag being recorded"
+        return
+    fi
+    if [ "$DRY_RUN" = 1 ]; then
+        log INFO "[dry-run] would close the rosbag recorders with SIGINT: $pids"
+        return
+    fi
+    log INFO "closing the rosbag recorders: $pids"
+    for pid in $pids; do
+        kill -INT "$pid" 2>/dev/null || warn "rosbag recorder $pid: cannot signal it (another user's?)"
+    done
+    t0=$(uptime_s)
+    while pgrep -f "$ROSBAG_PATTERN" >/dev/null; do
+        if awk -v e="$(elapsed "$t0")" -v m="$BAG_TIMEOUT" 'BEGIN { exit !(e >= m) }'; then
+            warn "rosbag still recording after ${BAG_TIMEOUT}s: its last bag may stay as .active (rosbag reindex)"
+            return
+        fi
+        sleep 0.5
+    done
+    log INFO "rosbags closed in $(elapsed "$t0")s"
+}
+
 stop_services() {
     local u pids=() pid
-    for u in $CAMERA_UNITS; do
+    step "Stop the cameras and the SLAM"
+    for u in $WRITER_UNITS; do
         stop_unit "$u" &
         pids+=($!)
     done
     for pid in "${pids[@]}"; do
         wait "$pid" || warnings=$((warnings + 1))
     done
+    step "Close the rosbags"
+    stop_rosbags
+    step "Stop the sensors"
     for u in $LATER_UNITS; do
         stop_unit "$u" || warnings=$((warnings + 1))
     done
@@ -234,9 +271,16 @@ stop_services() {
 # ---- main ---------------------------------------------------------------------------
 T_START=$(uptime_s)
 log INFO "safe shutdown started (poweroff=$POWEROFF dry_run=$DRY_RUN user=$(id -un) dataset=$DATASET_ROOT)"
+step "Stop the autonomy"
+for u in $FIRST_UNITS; do
+    stop_unit "$u" || warnings=$((warnings + 1))
+done
+step "Recording off"
 recording_off
+step "Wait for the last files"
 wait_quiet
 stop_services
+step "Write everything to disk"
 
 if [ "$DRY_RUN" = 1 ]; then
     log INFO "[dry-run] would run: sync"
@@ -246,11 +290,12 @@ else
 fi
 
 if [ "$POWEROFF" = 1 ]; then
+    step "Power off"
     if [ "$warnings" -gt 0 ]; then
         log WARN "safe stop done in $(elapsed "$T_START")s with $warnings warning(s); powering off" \
             "(systemd stops whatever is still running)"
     else
-        log INFO "capture stopped cleanly in $(elapsed "$T_START")s; powering off"
+        log INFO "everything stopped cleanly in $(elapsed "$T_START")s; powering off"
     fi
     out=$(timeout -k 5 30 sudo -n "$SHUTDOWN" -h now 2>&1)
     rc=$?
@@ -261,12 +306,12 @@ if [ "$POWEROFF" = 1 ]; then
     exit 0
 fi
 
-for u in $CAMERA_UNITS $LATER_UNITS; do
+for u in $FIRST_UNITS $WRITER_UNITS $LATER_UNITS; do
     log INFO "$u: $(systemctl is-active "$u" 2>/dev/null)"
 done
 if [ "$warnings" -gt 0 ]; then
     log WARN "safe stop done in $(elapsed "$T_START")s with $warnings warning(s), not powering off"
     exit 2
 fi
-log INFO "capture stopped cleanly in $(elapsed "$T_START")s, not powering off"
+log INFO "everything stopped cleanly in $(elapsed "$T_START")s, not powering off"
 exit 0

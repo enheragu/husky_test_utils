@@ -1,0 +1,18 @@
+[Unit]
+Description="Autonomous navigation: route manager, planner and velocity gate (husky_navigation)"
+After=roscore.service slam.service
+Requires=roscore.service
+# Starting it starts the SLAM; stopping or restarting the SLAM by hand stops or restarts it too.
+Wants=slam.service
+PartOf=slam.service
+AssertPathExists=/home/administrator/nav_ws/devel/setup.bash
+
+# Always starts disarmed: allow_arm only lets the operator arm it from the navigation GUI. Never armed:=true here.
+# No Restart= and no [Install]: the robot must not get its autonomy back on its own, nor at boot.
+[Service]
+Type=simple
+User=administrator
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; husky_nav_setup || exit 1; echo '[autonomy.service] Run husky_navigation autonomy (disarmed)'; exec /opt/ros/noetic/bin/roslaunch --wait husky_nav_robot robot.launch mode:=autonomy allow_arm:=true"
+TimeoutStopSec=30
+KillMode=mixed
+KillSignal=SIGINT

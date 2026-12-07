@@ -28,6 +28,8 @@ echo "$(date +%s.%N) sudo $*" >> "$STUB_LOG"
 shift
 if [ -n "${STUB_SUDO_FAIL:-}" ]; then echo "sudo: a password is required" >&2; exit 1; fi
 case "$*" in
+  "/usr/bin/systemctl stop autonomy.service"|\
+  "/usr/bin/systemctl stop slam.service"|\
   "/usr/bin/systemctl stop multispectral_cameras.service"|\
   "/usr/bin/systemctl stop fisheye_cameras.service"|\
   "/usr/bin/systemctl stop sensors.service")
@@ -82,7 +84,9 @@ class TestSafeShutdown(unittest.TestCase):
         open(self.log, 'w').close()
         self.env = dict(os.environ, PATH=self.bin + ':/usr/bin:/bin', STUB_LOG=self.log,
                         STUB_STATE=self.state, ROS_MASTER_URI='http://127.0.0.1:1',
-                        HUSKY_SETUP_SH='/nonexistent', LOCK_FILE=os.path.join(self.tmp, 'lock'))
+                        HUSKY_SETUP_SH='/nonexistent', LOCK_FILE=os.path.join(self.tmp, 'lock'),
+                        # only the fake recorder of this test: never a rosbag of the machine running it
+                        ROSBAG_PATTERN=os.path.join(self.tmp, 'rosbag/record'))
 
     def session(self, name='mult_27-11-2026_10h00m', age_s=0):
         d = os.path.join(self.root, name, 'visible')
@@ -135,18 +139,26 @@ class TestSafeShutdown(unittest.TestCase):
             'call /Multispectral/recording_control/set_recording data: false'])
         self.assertFalse([c for c in calls if c.startswith('rostopic ')], 'must never publish the topic')
         stops = [c for c in calls if c.startswith('sudo')]
-        self.assertEqual(sorted(stops[:2]), ['sudo -n /usr/bin/systemctl stop fisheye_cameras.service',
-                                             'sudo -n /usr/bin/systemctl stop multispectral_cameras.service'])
-        self.assertEqual(stops[2:], ['sudo -n /usr/bin/systemctl stop sensors.service'])
+        self.assertEqual(stops[0], 'sudo -n /usr/bin/systemctl stop autonomy.service')
+        self.assertEqual(sorted(stops[1:4]), ['sudo -n /usr/bin/systemctl stop fisheye_cameras.service',
+                                              'sudo -n /usr/bin/systemctl stop multispectral_cameras.service',
+                                              'sudo -n /usr/bin/systemctl stop slam.service'])
+        self.assertEqual(stops[4:], ['sudo -n /usr/bin/systemctl stop sensors.service'])
         self.assertNotIn('POWEROFF', calls)
         order = lambda prefix: max(i for i, c in enumerate(calls) if c.startswith(prefix))  # noqa: E731
         first = lambda prefix: min(i for i, c in enumerate(calls) if c.startswith(prefix))  # noqa: E731
-        # publish -> camera stops -> publishers ended -> sensors -> sync
+        # autonomy -> recording off -> cameras and SLAM -> sensors -> sync
+        self.assertLess(order('stopped autonomy'), first('call '))
+        self.assertLess(order('stopped slam'), first('sudo -n /usr/bin/systemctl stop sensors'))
         self.assertLess(order('call '), first('sudo -n /usr/bin/systemctl stop multi'))
         self.assertLess(order('stopped multispectral'), first('sudo -n /usr/bin/systemctl stop sensors'))
         self.assertLess(order('stopped fisheye'), first('sudo -n /usr/bin/systemctl stop sensors'))
         self.assertLess(order('stopped sensors'), first('sync'))
-        self.assertIn('capture stopped cleanly', out)
+        self.assertIn('everything stopped cleanly', out)
+        self.assertEqual([line.split('[STEP] ')[1] for line in out.splitlines() if '[STEP] ' in line],
+                         ['Stop the autonomy', 'Recording off', 'Wait for the last files',
+                          'Stop the cameras and the SLAM', 'Close the rosbags', 'Stop the sensors',
+                          'Write everything to disk'])
 
     def test_bounded_wait_when_files_keep_coming(self):
         folder = self.session()
@@ -182,7 +194,8 @@ class TestSafeShutdown(unittest.TestCase):
 
     def test_master_down_and_inactive_units(self):
         self.session()
-        for u in ('multispectral_cameras.service', 'fisheye_cameras.service', 'sensors.service'):
+        for u in ('autonomy.service', 'multispectral_cameras.service', 'fisheye_cameras.service', 'slam.service',
+                  'sensors.service'):
             with open(os.path.join(self.state, u), 'w') as f:
                 f.write('inactive\n')
         rc, out, dt = self.run_script('--no-poweroff', '--quiet-secs', '1', env={'STUB_MASTER_DOWN': '1'})
@@ -207,6 +220,42 @@ class TestSafeShutdown(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn('[dry-run] no ROS environment', out)
         self.assertFalse(os.path.exists(marker))
+
+    def recorder(self, on_int):
+        """Fake `rosbag record` process (bash script) that runs `on_int` on SIGINT."""
+        path = os.path.join(self.tmp, 'rosbag', 'record')
+        os.makedirs(os.path.dirname(path))
+        with open(path, 'w') as f:
+            f.write('#!/bin/bash\ntrap \'%s\' INT\necho ready\nwhile :; do sleep 0.1; done\n' % on_int)
+        os.chmod(path, 0o755)
+        p = subprocess.Popen([path, '-O', 'slam.bag'], env=self.env, stdout=subprocess.PIPE)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.wait)
+        self.addCleanup(p.kill)
+        p.stdout.readline()
+        return p
+
+    def test_rosbag_closed_before_the_sensors_stop(self):
+        self.session(age_s=3600)
+        p = self.recorder('sleep 1; echo "$(date +%s.%N) bag closed" >> "$STUB_LOG"; exit 0')
+        threading.Thread(target=p.wait, daemon=True).start()      # reap it, as its shell would
+        rc, out, _ = self.run_script('--dry-run')
+        self.assertIn('[dry-run] would close the rosbag recorders with SIGINT: %d' % p.pid, out)
+        self.assertIsNone(p.poll())
+        rc, out, _ = self.run_script('--no-poweroff')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('rosbags closed in', out)
+        calls = self.calls()
+        self.assertLess(calls.index('bag closed'), calls.index('sudo -n /usr/bin/systemctl stop sensors.service'))
+
+    def test_bounded_wait_for_a_stuck_rosbag(self):
+        self.session(age_s=3600)
+        self.recorder(':')
+        rc, out, dt = self.run_script('--no-poweroff', env={'BAG_TIMEOUT': '2'})
+        self.assertEqual(rc, 2, out)
+        self.assertIn('rosbag still recording after 2s', out)
+        self.assertIn('stopped sensors.service', self.calls())
+        self.assertLess(dt, 15)
 
     def test_second_instance_refused(self):
         self.session(age_s=3600)

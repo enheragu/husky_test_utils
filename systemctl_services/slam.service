@@ -1,0 +1,21 @@
+[Unit]
+Description="SLAM: LiDAR odometry, localization in the map and map session (husky_navigation)"
+After=roscore.service sensors.service localization.service
+Requires=roscore.service
+# Wants, not Requires: a restart of sensors or of the odometry must not restart the SLAM.
+Wants=sensors.service localization.service
+AssertPathExists=/home/administrator/nav_ws/devel/setup.bash
+
+[Service]
+Type=simple
+User=administrator
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; husky_nav_setup || exit 1; echo '[slam.service] Run husky_navigation SLAM'; exec /opt/ros/noetic/bin/roslaunch --wait husky_nav_robot robot.launch mode:=localize"
+Restart=on-failure
+RestartSec=10
+# SIGINT to roslaunch only: the map session is closed before the node exits
+TimeoutStopSec=45
+KillMode=mixed
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

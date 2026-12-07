@@ -72,6 +72,18 @@ function husky_ros_setup() {
 	print_green "Husky ROS development environment loaded"
 }
 
+## husky_navigation workspace, on top of husky_ros_setup. Only the SLAM, autonomy and
+# navigation GUI units (and a terminal that needs them) source it: it puts its own
+# Python packages (scipy...) first, and the capture must keep the system ones.
+function husky_nav_setup() {
+	export HUSKY_NAV_WS=${HUSKY_NAV_WS:-/home/administrator/nav_ws}
+	if [ ! -f "$HUSKY_NAV_WS/devel/setup.bash" ]; then
+		print_error "husky_navigation is not installed in $HUSKY_NAV_WS"
+		return 1
+	fi
+	source "$HUSKY_NAV_WS/devel/setup.bash"
+}
+
 ## Launch base setup (base, control and teleoperation)
 # It is launched by default when initin computer, check if you need
 # to manually relaunch it
@@ -142,18 +154,6 @@ function husky_fisheye_stop_store()         { _husky_set_recording Fisheye false
 ##    DEPRECATED :)    ##
 #########################
 
-# ## Launch MoveBase module to worka along Cartographer SLAM and the rest of the robot modules
-# function husky_launch_nav() {
-# 	_husky_check_setup
-# 	roslaunch husky_manager nav.launch
-# }
-
-## Launch cartographer SLAM configured for the robot
-# # function husky_launch_slam() {
-# 	_husky_check_setup
-# 	roslaunch husky_manager cartographer_husky.launch
-# }
-
 # ## Launch rviz session with some usefull topics preconfigured to be shown
 # function husky_launch_rviz() {
 # 	_husky_check_setup
@@ -193,7 +193,6 @@ function husky_fisheye_stop_store()         { _husky_set_recording Fisheye false
 # 	- ${GREEN}husky_ros_setup${NC} -> Command to setup workspace and enviromental variables to work with the different sensors.
 # 	- ${GREEN}husky_launch_base${NC} -> Launch base package of the robot enabling control, teleoperation and interface with the platform.
 # 	- ${GREEN}husky_launch_sensors${NC} -> Lanuch the sensors package that enable IMU, LIDAR and GPS messages to be produced. Also launches localization EKF to fuse odometry with both IMU information (UM7 and the one integrated with ouster LIDAR).
-# 	- ${GREEN}husky_launch_slam${NC} -> Lanuch cartographer node to produce SLAM.
 # 	- ${GREEN}husky_launch_rviz${NC} -> Launches an rviz interface prsetted with some useful information.
 
 # Other commands that might help are:
