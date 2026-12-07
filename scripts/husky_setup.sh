@@ -84,6 +84,11 @@ function husky_nav_setup() {
 	source "$HUSKY_NAV_WS/devel/setup.bash"
 }
 
+## Second WiFi, an iPhone's hotspot, for RTK corrections: husky_phone_wifi add "<iPhone name>" | on | off
+function husky_phone_wifi() {
+	sudo "$HUSKY_SETUP_SCRIPT_PATH/system/phone_wifi.sh" "$@"
+}
+
 ## Launch base setup (base, control and teleoperation)
 # It is launched by default when initin computer, check if you need
 # to manually relaunch it

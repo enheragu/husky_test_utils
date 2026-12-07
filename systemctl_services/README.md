@@ -9,7 +9,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 
 | unit | starts | runs as | at boot |
 |---|---|---|---|
-| `nic_tuning` | RX rings, socket buffers and the Ouster route (`scripts/system/tune_gige_nics.sh`) | root | yes |
+| `nic_tuning` | RX rings, socket buffers and the Ouster route (`scripts/system/tune_gige_nics.sh`), mobile data guard (`scripts/system/phone_wifi.sh guard`) | root | yes |
 | `ptp_phc2sys` | waits for a trusted clock, then keeps both sensor-NIC PHCs on the system clock | root | yes |
 | `ptp_cameras_lidar` | PTP grandmaster (`ptp4l`) on enp1s0 (cameras) and enp2s0 (Ouster), configs in [`../config/ptp/`](../config/ptp/) | root | yes |
 | `roscore` | ROS master | administrator | yes |

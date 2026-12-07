@@ -8,8 +8,8 @@ The OBC has two NICs for sensors, each with its own PTP hardware clock
 | enp1s0 | GigE cameras through a switch: Basler visible 192.168.4.5, FLIR LWIR 192.168.4.6, fisheye front 192.168.4.7 and rear 192.168.4.8 | static, managed by NetworkManager |
 | enp2s0 | Ouster LiDAR 169.254.252.240 | 169.254.123.145/16, static in NetworkManager (the Ouster's UDP destination) |
 
-eno1 goes to the router and wlp3s0 is the WiFi; neither is touched by this
-repository. The addresses are exported by `husky_setup.sh` (`HUSKY_LIDAR_IP`,
+eno1 goes to the router and wlp3s0 is the WiFi; this repository only adds an
+optional second WiFi network (last section). The addresses are exported by `husky_setup.sh` (`HUSKY_LIDAR_IP`,
 `MULTISPECTRAL_VISIBLE_IP`, ...).
 
 The Ouster's 169.254.252.240 is a static IP saved in the sensor (its API
@@ -85,3 +85,33 @@ driver:
 `post_boot_check.sh` checks the ring sizes; the acceptance capture records
 the NIC error counters (`rx_missed_errors`, `rx_fifo_errors`, ...) before and
 after the capture.
+
+## iPhone hotspot for RTK corrections
+
+The robot's own WiFi (Husky5G) has no internet, and the RTK corrections
+(`ntrip_client` of nmea_navsat_driver) come from a server of the IGN. With an
+iPhone's Personal Hotspot as second network, the same phone gives the internet
+access and shows the GUIs.
+
+```sh
+husky_phone_wifi add "<iPhone name>"   # once; asks for the hotspot's password
+husky_phone_wifi on                    # prints the robot's address for the phone's browser
+husky_phone_wifi off                   # back to Husky5G
+```
+
+- The robot joins the hotspot by itself only when Husky5G is off. If the phone
+  leaves, NetworkManager returns to Husky5G, so leave the router on.
+- Only 5 GHz is accepted (iPhone 12 or later, *Maximize Compatibility* off):
+  the WiFi and the controller's Bluetooth share a card, and at 2.4 GHz the
+  controller stutters.
+- **No mobile data for anything else.** `phone_wifi.sh guard` (at boot, from
+  `nic_tuning.service`, and again in `on`) sets firewall rules: from an address
+  of the iPhone's network (always 172.20.10.0/28) the robot only reaches that
+  network and the IGN's caster (192.148.213.42, port 2101). System updates
+  fail there at once. The rules do not depend on the routes, because dhcpcd
+  also manages the WiFi and could add a default one. A phone that uses another
+  network is disconnected by `on`.
+- A laptop on the same hotspot is not covered.
+
+To check on the robot: `sudo iptables -nvL HUSKY_PHONE` (the REJECT counter is
+what the guard stopped).

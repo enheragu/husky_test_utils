@@ -8,6 +8,8 @@ Before=ptp_phc2sys.service ptp_cameras_lidar.service sensors.service multispectr
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/home/administrator/eeha/test_utils/scripts/system/tune_gige_nics.sh
+# No mobile data spent if the robot joins the iPhone's network (docs/network.md)
+ExecStart=-/home/administrator/eeha/test_utils/scripts/system/phone_wifi.sh guard
 
 [Install]
 WantedBy=multi-user.target

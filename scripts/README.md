@@ -28,6 +28,7 @@ husky_check_sensors
 | `husky_launch_fisheye_cameras` | Same for the Fisheye rig (front + rear Basler) |
 | `husky_multispectral_start_store` / `husky_multispectral_stop_store` | Recording on/off for the Multispectral rig (calls `/Multispectral/recording_control/set_recording`) |
 | `husky_fisheye_start_store` / `husky_fisheye_stop_store` | Recording on/off for the Fisheye rig (calls `/Fisheye/recording_control/set_recording`) |
+| `husky_phone_wifi add "<iPhone name>"` / `on` / `off` | Save an iPhone's hotspot, move the robot to it and back to its router, to get RTK corrections ([docs/network.md](../docs/network.md#iphone-hotspot-for-rtk-corrections)) |
 | `husky_check_sensors` | Live frequency table for all sensor topics (`husky_manager check.launch`) |
 | `husky_make` | Build `~/husky_noetic_ws` (Release) from any folder |
 

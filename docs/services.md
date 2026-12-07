@@ -11,7 +11,7 @@ absolute paths under `/home/administrator/eeha/test_utils`.
 
 | unit | runs | as | at boot | restart |
 |---|---|---|---|---|
-| `nic_tuning` | `tune_gige_nics.sh`: RX rings, socket buffers, Ouster route ([network.md](network.md)) | root | yes (oneshot) | no |
+| `nic_tuning` | `tune_gige_nics.sh`: RX rings, socket buffers, Ouster route; `phone_wifi.sh guard`: mobile data guard ([network.md](network.md)) | root | yes (oneshot) | no |
 | `ptp_phc2sys` | waits for a trusted clock, stamps both PHCs, one `phc2sys` per NIC ([time_base.md](time_base.md)) | root | yes | on failure |
 | `ptp_cameras_lidar` | one `ptp4l` grandmaster per NIC | root | yes | on failure |
 | `roscore` | ROS master | administrator | yes | on failure |
