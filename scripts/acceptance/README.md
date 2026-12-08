@@ -28,7 +28,7 @@ asks the Ouster for its PTP state and listens 5 s to each sensor topic.
 
 ```sh
 run_acceptance_capture.sh <tag> [duration_s] [dev_ws]     # duration 300 s by default
-STRETCHES=3 run_acceptance_capture.sh <tag> 300           # three recording stretches, 8 s apart
+STRETCHES=3 run_acceptance_capture.sh <tag> 300           # three recordings of 100 s, 8 s apart
 ```
 
 1. snapshots the NIC error counters, the clock, chrony, phc2sys and ptp4l;
@@ -36,13 +36,14 @@ STRETCHES=3 run_acceptance_capture.sh <tag> 300           # three recording stre
    (`sudo -n systemctl restart`, allowed by the husky_manager sudoers rules);
 3. runs multispectral_acquire's `cleanup_stale_nodes.py` (stale ROS master
    registrations and parameters of the previous launch) and launches
-   `multispectral_launch.launch` by hand, as this user, in the session folder
-   `mult_test_<tag>_<date>`;
+   `multispectral_launch.launch` by hand, as this user, with the session folder
+   `mult_test_<tag>_<date>` (every recording has its own: with `STRETCHES` the
+   next ones end in `_2`, `_3`, ...);
 4. waits for both cameras, records for `duration_s` while
    `probe_sensors.py` listens to every sensor and the CPU and RAM of the OBC
    are sampled every 5 s;
 5. stops recording and the launch (SIGINT), snapshots again, summarizes the
-   launch log and checks the stored session with `analyze_capture.py` and,
+   launch log and checks every stored session with `analyze_capture.py` and,
    when the capture package has it, its `test/check_capture.py`.
 
 Stop `multispectral_cameras.service` first: the runner starts its own
@@ -56,14 +57,14 @@ Results in `~/acceptance/<timestamp>_<tag>/`:
 
 | file | content |
 |---|---|
-| `run.log` | the runner's own log, with the result line of `check_capture.py` |
+| `run.log` | the runner's own log, with the result line of `check_capture.py` for each session |
 | `pre.txt`, `post.txt` | snapshots before and after |
 | `cameras.log` | output of the camera launch |
 | `probe.txt`, `probe.json` | `probe_sensors.py` |
 | `summary.txt` | counts from `cameras.log`, CPU and RAM while recording, and the NIC counter deltas |
 | `resources.txt`, `top_processes.txt` | CPU, RAM and load every 5 s while recording; the heaviest processes at the end |
-| `analysis.txt` | `analyze_capture.py` and the number of zero-byte files |
-| `check.txt` | `check_capture.py` of the capture package (PASS/FAIL per check) |
+| `analysis.txt` | `analyze_capture.py` and the number of zero-byte files, per session |
+| `check.txt` | `check_capture.py` of the capture package (PASS/FAIL per check), per session |
 
 ## Respawn test
 

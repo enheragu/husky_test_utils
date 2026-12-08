@@ -24,7 +24,7 @@ husky_check_sensors
 | `husky_launch_base` | Restart `husky_base.service` (motors, teleop, odometry) |
 | `husky_launch_sensors` | Report the PTP state, restart `sensors.service` |
 | `husky_launch_localization` | Report the PTP state, restart `localization.service` (dual EKF + NavSat) |
-| `husky_launch_multispectral_camera` | Run the Multispectral rig (Basler RGB + FLIR LWIR) in this terminal with multispectral_acquire's `launch_with_timestamp.sh`, in a timestamped session folder (not through `multispectral_cameras.service`). It follows the capture mode set in the web manager (normal or calibration) |
+| `husky_launch_multispectral_camera` | Run the Multispectral rig (Basler RGB + FLIR LWIR) in this terminal with multispectral_acquire's `launch_with_timestamp.sh` (not through `multispectral_cameras.service`). Every recording gets its own session folder, named after its start time. It follows the capture mode set in the web manager (normal or calibration) |
 | `husky_launch_fisheye_cameras` | Same for the Fisheye rig (front + rear Basler) |
 | `husky_multispectral_start_store` / `husky_multispectral_stop_store` | Recording on/off for the Multispectral rig (calls `/Multispectral/recording_control/set_recording`) |
 | `husky_fisheye_start_store` / `husky_fisheye_stop_store` | Recording on/off for the Fisheye rig (calls `/Fisheye/recording_control/set_recording`) |

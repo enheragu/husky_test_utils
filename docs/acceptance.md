@@ -3,7 +3,7 @@
 The tools and how to run them are in
 [`scripts/acceptance/README.md`](../scripts/acceptance/README.md). A change of
 the capture chain is accepted with these tools on the robot: a post-boot check
-after a reboot, a 300 s acceptance capture (also in several stretches) and,
+after a reboot, a 300 s acceptance capture (also split into several recordings) and,
 for the camera drivers, the respawn test.
 
 ## post_boot_check.sh
@@ -67,8 +67,8 @@ capture.
 ### analysis.txt (`analyze_capture.py`)
 
 - present / missing per sensor folder over the frame index range of the
-  session; with `STRETCHES` the pauses between stretches show up as missing
-  runs in every folder, visible included;
+  session: every recording is a session of its own, numbered from 0, and the
+  visible folder has no missing frames (it numbers them);
 - `camera_timestamp clock`: `unix-epoch` for both cameras (`camera-uptime`:
   the camera is not on PTP);
 - visible `exposure ms` and `gain raw` (GainSelector All, 0..95 on the
@@ -91,8 +91,9 @@ capture.
 ### check.txt (`check_capture.py`)
 
 The pairing checks of the capture package itself, one PASS/FAIL line per
-check with the numbers behind it and a final `RESULT:` line (also copied into
-`run.log`). The checks are defined and documented in multispectral_acquire.
+check with the numbers behind it and a final `RESULT:` line per session (also
+copied into `run.log`, next to the `final:` of its summary, which must be
+`true`). The checks are defined and documented in multispectral_acquire.
 
 ## Respawn test (`respawn_test.sh`)
 
@@ -101,11 +102,12 @@ after each kill: both must keep growing after each respawn window.
 `result.txt` has:
 
 - the respawn and resume lines of `cameras.log` (`restarting process`,
-  `Resuming img_name at ...`): each killed node came back and continued the
-  file numbering;
+  `Resuming img_name at ...`): each killed node came back and continued its
+  image counter;
 - per folder (visible, lwir, lidar_pointcloud): `non-monotonic-mtime` must be
-  0, i.e. no file was rewritten after a later one; `gaps` are the frames lost
-  while a node was down;
+  0, i.e. no file was rewritten after a later one; `gaps` are the frames
+  without that sensor, whose node was down. `visible` has none: no frame
+  exists while its camera is down, and the numbering goes on after it;
 - the modification time of an early visible file before and after the test,
   which must be equal (it was not overwritten);
 - how long the final stop took and whether it was clean.

@@ -58,8 +58,8 @@ on demand: multispectral_cameras, fisheye_cameras (after sensors, nic_tuning and
   any unit it requires, also when that unit restarts on its own
   (`Restart=always`): with `Requires=`, a serial glitch of the base MCU would
   restart `sensors`, and a `sensors` restart (an Ouster drop, or "restart
-  sensors" in the web manager) would restart both camera units, so the
-  capture would go on in a new session folder after a 30-60 s gap. With
+  sensors" in the web manager) would restart both camera units, which would
+  end the recording in course (a launch starts with recording off). With
   `Wants=` a restart stays in its own unit. A roscore restart still restarts
   everything: the new master has none of the parameters and registrations.
 - Nothing depends on conky. It is ordered after `graphical.target`, which

@@ -6,11 +6,13 @@
 # 1. snapshots NIC error counters, NTP and PTP state
 # 2. makes sure husky_base / sensors / localization are running (systemd)
 # 3. launches the multispectral cameras by hand (as this user, so logs are
-#    readable) with session folder "test_<tag>_<date>"; if [dev_ws] is given its
-#    devel/setup.bash is sourced on top of the production workspace
-# 4. records for [duration_s] while probe_sensors.py listens to every sensor
+#    readable) with session folder "mult_test_<tag>_<date>"; if [dev_ws] is given
+#    its devel/setup.bash is sourced on top of the production workspace
+# 4. records for [duration_s] while probe_sensors.py listens to every sensor;
+#    STRETCHES=N splits that time into N recordings, each in its own session
+#    folder (..._2, _3 from the second one on)
 # 5. stops recording and the camera launch cleanly, snapshots again, counts
-#    the camera and pairing problems in the launch log and checks the stored
+#    the camera and pairing problems in the launch log and checks every stored
 #    session with analyze_capture.py and, when the capture package has it,
 #    its test/check_capture.py (PASS/FAIL per pairing check)
 #
@@ -104,11 +106,11 @@ sample_resources() {
 sample_resources > "$OUT/resources.txt" &
 RPID=$!
 sleep 1
-# STRETCHES=N splits the recording into N stretches separated by 8 s pauses
-# (exercises the start/stop edges: every frame must be complete or absent).
+# N recordings separated by 8 s pauses (exercises the start/stop edges: every
+# frame must be complete or absent, and in the folder of its recording).
 STRETCHES=${STRETCHES:-1}
 for k in $(seq 1 "$STRETCHES"); do
-    log "recording ON (stretch $k/$STRETCHES)"
+    log "recording ON ($k/$STRETCHES)"
     rosservice call /Multispectral/recording_control/set_recording "data: true" >/dev/null
     sleep $(( DUR / STRETCHES ))
     log "recording OFF"
@@ -147,20 +149,27 @@ clog() { sed 's/\x1b\[[0-9;]*m//g' "$OUT/cameras.log"; }  # launch log without c
     paste <(head -14 "$OUT/pre.txt") <(head -14 "$OUT/post.txt") | awk '{printf "%s %-18s %d\n", $1, $2, $6-$3}'
 } > "$OUT/summary.txt"
 
-SESSION_DIR="$DATA_ROOT/mult_$SESSION"
-if [ -d "$SESSION_DIR" ]; then
-    python3 "$HERE/analyze_capture.py" "$SESSION_DIR" > "$OUT/analysis.txt" 2>&1
-    echo "zero-byte files: $(find "$SESSION_DIR" -type f -size 0 | wc -l)" >> "$OUT/analysis.txt"
-    # The pairing checks live next to the dataset format, in the capture package.
-    CHECKER="$MA_PKG/test/check_capture.py"
-    if [ -n "$MA_PKG" ] && [ -f "$CHECKER" ]; then
-        python3 "$CHECKER" "$SESSION_DIR" > "$OUT/check.txt" 2>&1
-        log "check_capture.py: $(tail -n 1 "$OUT/check.txt")"
-    else
-        log "check_capture.py not found in the capture package, pairing checks skipped"
+# One session folder per recording: mult_$SESSION, mult_${SESSION}_2, ...
+mapfile -t SESSION_DIRS < <(find "$DATA_ROOT" -maxdepth 1 -type d \
+    \( -name "mult_$SESSION" -o -name "mult_${SESSION}_[0-9]*" \) | sort -V)
+[ "${#SESSION_DIRS[@]}" -eq "$STRETCHES" ] \
+    || log "WARN: ${#SESSION_DIRS[@]} session folder(s) mult_$SESSION* for $STRETCHES recording(s)"
+# The pairing checks live next to the dataset format, in the capture package.
+CHECKER="$MA_PKG/test/check_capture.py"
+[ -n "$MA_PKG" ] && [ -f "$CHECKER" ] \
+    || { CHECKER=""; log "check_capture.py not found in the capture package, pairing checks skipped"; }
+for dir in "${SESSION_DIRS[@]}"; do
+    name=$(basename "$dir")
+    {
+        python3 "$HERE/analyze_capture.py" "$dir"
+        echo "zero-byte files: $(find "$dir" -type f -size 0 | wc -l)"
+    } >> "$OUT/analysis.txt" 2>&1
+    log "$name: summary $(grep -m 1 '^final:' "$dir/session_summary.yaml" 2>/dev/null || echo missing)"
+    if [ -n "$CHECKER" ]; then
+        echo "== $name" >> "$OUT/check.txt"
+        python3 "$CHECKER" "$dir" >> "$OUT/check.txt" 2>&1
+        log "$name: check_capture.py $(tail -n 1 "$OUT/check.txt")"
     fi
-else
-    log "WARN: session folder $SESSION_DIR not found"
-fi
+done
 log "done -> $OUT"
 cat "$OUT/summary.txt" "$OUT/probe.txt" "$OUT/analysis.txt" "$OUT/check.txt" 2>/dev/null
