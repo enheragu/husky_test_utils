@@ -81,7 +81,10 @@ Three units, each usable without the next one:
 - `autonomy` wants `slam` (starting it starts both) and is `PartOf=` it
   (stopping or restarting `slam` does the same to it). It has no `Restart=` and
   no `[Install]`, and starts disarmed: only the operator, in the navigation
-  GUI, lets the robot move.
+  GUI, lets the robot move. Armed, it publishes to `/nav/cmd_vel`, the
+  autonomy's own twist_mux input, below every human input. husky_base loads
+  that input from husky_manager's `config/husky_control_extras.yaml` through
+  `HUSKY_CONFIG_EXTRAS`, which `husky_setup.sh` exports.
 
 The three navigation units call `husky_nav_setup` after the usual environment:
 husky_navigation is a separate workspace (`HUSKY_NAV_WS`, default

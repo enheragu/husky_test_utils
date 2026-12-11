@@ -66,6 +66,19 @@ function _husky_export_ip() {
 }
 
 
+## Parameters that Clearpath's husky_control loads last (control.launch reads HUSKY_CONFIG_EXTRAS): husky_manager's
+# twist_mux inputs, with the autonomy's nav/cmd_vel. Without that file (an older husky_manager) the variable is not
+# set and husky_base starts with Clearpath's inputs only.
+function _husky_control_extras() {
+	local extras=/home/administrator/husky_noetic_ws/src/husky_manager/config/husky_control_extras.yaml
+	if [ -f "$extras" ]; then
+		export HUSKY_CONFIG_EXTRAS=$extras
+	else
+		print_warn "$extras not found: twist_mux without the autonomy input nav/cmd_vel"
+	fi
+}
+
+
 ## Check if setup was already sourced and env vars are loaded. If not, load them.
 function _husky_check_setup() {
 	if [[ $ROS_CONFIGURED -eq 0 ]]

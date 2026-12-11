@@ -41,6 +41,7 @@ fi
 function husky_ros_setup() {
 	bind_fkeys
 	_husky_export_ip
+	_husky_control_extras
 	# source /home/administrator/cartographer/devel_isolated/setup.sh
 	source /home/administrator/husky_noetic_ws/devel/setup.bash
 

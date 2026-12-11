@@ -46,6 +46,7 @@ The PTP report (`_husky_ptp_status`) shows whether `ptp_phc2sys` and `ptp_camera
 | `MULTISPECTRAL_VISIBLE_IP`, `MULTISPECTRAL_LWIR_IP`, `FRONTAL_FISHEYE_IP`, `REAR_FISHEYE_IP` | GigE camera addresses |
 | `HUSKY_PORT`, `IMU_PORT` (`HUSKY_IMU_PORT`), `DHT22_PORT`, `HUSKY_GPS_PORT` | serial ports of the base MCU, the UM7 IMU, the DHT22 and the GNSS receiver |
 | `HUSKY_URDF_EXTRAS`, `HUSKY_IMU_*`, `HUSKY_LIDAR_XYZ/RPY` | URDF extras and sensor poses |
+| `HUSKY_CONFIG_EXTRAS` | husky_manager's `config/husky_control_extras.yaml`, loaded last by Clearpath's husky_control: the twist_mux inputs with the autonomy's `nav/cmd_vel` (not set, with a warning, if the file is missing) |
 
 The USB serial adapters are found by their `/dev/serial/by-id` names. A missing adapter prints a warning and its variable keeps the by-id path, so its driver fails on that path instead of opening another device's port ([docs/services.md](../docs/services.md#serial-adapters)).
 

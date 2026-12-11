@@ -10,7 +10,8 @@
 # The guard keeps the robot from spending mobile data: from an address of the
 # iPhone's network it only reaches that network and the IGN's caster. It looks at
 # the source address, so it holds whoever sets the routes (NetworkManager, dhcpcd)
-# and does not touch other networks. IPv6 over the WiFi stays local, on any network.
+# and does not touch other networks. IPv6 over the WiFi stays local, on any network
+# (nothing to do when the kernel has no IPv6, as on the Husky: ipv6.disable=1).
 set -u
 CON=husky_phone
 NIC=${WIFI_NIC:-wlp3s0}
@@ -31,7 +32,9 @@ fill() {
 }
 guard() {
     fill iptables "-s $PHONE_NET" -- "$PHONE_NET" 224.0.0.0/4 255.255.255.255 "$CASTER -p tcp --dport $CASTER_PORT" \
-        && fill ip6tables "-o $NIC" -- fe80::/10 ff00::/8
+        || return 1
+    [ -d /proc/sys/net/ipv6 ] || return 0      # no IPv6 in the kernel: no IPv6 traffic to keep local
+    fill ip6tables "-o $NIC" -- fe80::/10 ff00::/8
 }
 
 [ "$(id -u)" -eq 0 ] || die "run with sudo"

@@ -9,6 +9,7 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 - Feature: the safe shutdown stops everything: first the autonomy, then the captures, the SLAM and any rosbag being recorded.
 - Feature: the robot can use an iPhone's hotspot to get RTK corrections (`husky_phone_wifi`), without spending mobile data on anything else.
 - The acceptance capture can make several recordings and checks the session folder of each one (one folder per recording since multispectral_acquire 1.1.0).
+- Feature: the autonomy drives through its own twist_mux input, below the joystick, the keyboard and the interactive markers (needs husky_manager with `config/husky_control_extras.yaml`); run the system installer again after updating and restart the base.
 
 ## [1.0.1](https://github.com/enheragu/test_utils/tree/v1.0.1) - 2026-11-30
 - Feature: offline estimate of the motion blur of every visible frame from its exposure and the IMU (`blur_estimate.py`).
