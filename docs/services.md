@@ -24,6 +24,7 @@ absolute paths under `/home/administrator/eeha/test_utils`.
 | `slam` | husky_navigation `robot.launch mode:=localize` (LiDAR odometry, localization in the map, map session) | administrator | no, on demand | on failure |
 | `autonomy` | husky_navigation `robot.launch mode:=autonomy` (route manager, planner, velocity gate) | administrator | never | no |
 | `multispectral_cameras`, `fisheye_cameras` | multispectral_acquire's `launch_with_timestamp.sh multispectral` / `fisheye` (cameras, buffer handlers, session services) | administrator | no, on demand | no (the nodes respawn inside the launch) |
+| `phone_wifi@on`, `phone_wifi@off` | `phone_wifi.sh`: WiFi to the iPhone's hotspot and back ([network.md](network.md#iphone-hotspot-for-rtk-corrections)), from the web manager | root | never | no (oneshot) |
 | `husky_log_cleanup.timer` | hourly `clean_ros_logs.sh` (see Logs) | root | yes | - |
 | `conky` | desktop widgets: `husky_conky_monitor.sh` waits for the X display and starts conky and the sensor checker as administrator | root | when enabled by hand | on failure |
 

@@ -13,11 +13,6 @@ export HUSKY_SETUP_SCRIPT_PATH=$( cd -P "$( dirname "$SOURCE" )" >/dev/null 2>&1
 ## Default helper variables
 export ROS_CONFIGURED=0
 
-## Useful topic list
-export HUSKY_CONTROLLER_TOPICS="/husky_velocity_controller/cmd_vel /husky_velocity_controller/odom /tf /tf_static"
-export HUSKY_SENSORS_TOPICS="/gnss/fix /gnss/odom /imu/data /ouster/imu /ouster/points"
-export HUSKY_LOCALZATION_TOPICS="/ekf/odom_filtered /ekf2/odom_filtered /navsat/gps_filtered /navsat/odom_gps"
-
 source $HUSKY_SETUP_SCRIPT_PATH/log_utils.sh				# Log utilities to be used
 source $HUSKY_SETUP_SCRIPT_PATH/husky_private_functions.sh	# Private helper functions
 

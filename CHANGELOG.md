@@ -7,7 +7,8 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 ## Unreleased
 - Feature: services for the SLAM, the autonomous navigation and its GUI (husky_navigation). The GUI starts at boot, the SLAM and the autonomy on demand, the autonomy always disarmed; run the system installer again after updating.
 - Feature: the safe shutdown stops everything: first the autonomy, then the captures, the SLAM and any rosbag being recorded.
-- Feature: the robot can use an iPhone's hotspot to get RTK corrections (`husky_phone_wifi`), without spending mobile data on anything else.
+- Feature: the robot can use an iPhone's hotspot to get RTK corrections (`husky_phone_wifi`, or the web manager's Network card), without spending mobile data on anything else. The robot leaves its router only once it sees the hotspot; run the system installer again after updating.
+- Breaking: the environment variables `HUSKY_CONTROLLER_TOPICS`, `HUSKY_SENSORS_TOPICS` and `HUSKY_LOCALZATION_TOPICS` are gone; nothing used them and most of their topics no longer existed. To record an outing for the SLAM, use husky_navigation's `deploy/record_slam_bag.sh`.
 - The acceptance capture can make several recordings and checks the session folder of each one (one folder per recording since multispectral_acquire 1.1.0).
 - Feature: the autonomy drives through its own twist_mux input, below the joystick, the keyboard and the interactive markers (needs husky_manager with `config/husky_control_extras.yaml`); run the system installer again after updating and restart the base.
 

@@ -1,0 +1,12 @@
+# Robot's WiFi to the iPhone's hotspot (phone_wifi@on) or back to its router
+# (phone_wifi@off), started by the buttons of the web manager's Network card
+# (docs/network.md). A unit, so the change outlives the page that asked for it.
+[Unit]
+Description=Robot WiFi: iPhone hotspot %i
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/home/administrator/eeha/test_utils/scripts/system/phone_wifi.sh %i
+# up to 2 min waiting for the hotspot, 45 s connecting
+TimeoutStartSec=240

@@ -27,7 +27,7 @@ HM=/home/administrator/husky_noetic_ws/src/husky_manager
 UNIT_DIR=$REPO/systemctl_services
 # names without a suffix are .service units
 ENABLED_UNITS="roscore husky_base sensors localization nic_tuning ptp_phc2sys ptp_cameras_lidar husky_web_manager multispectral_gui fisheye_gui nav_gui husky_log_cleanup.timer"
-LINKED_UNITS="multispectral_cameras fisheye_cameras slam autonomy husky_log_cleanup.service"
+LINKED_UNITS="multispectral_cameras fisheye_cameras slam autonomy phone_wifi@ husky_log_cleanup.service"
 MASKED_UNITS="ptp4l phc2sys"
 SUDOERS_SRC=$HM/src/web_manager/sudoers.d/husky-manager
 SUDOERS_DST=/etc/sudoers.d/husky-manager
@@ -103,7 +103,8 @@ done
 stale=""
 for u in $ENABLED_UNITS $LINKED_UNITS; do
     f=$u; [ "${u%.*}" = "$u" ] && f=$u.service
-    [ "$(systemctl show -p NeedDaemonReload --value "$f" 2>/dev/null)" = yes ] && stale="$stale $f"
+    # a template (name@.service) has no state of its own: ask for one instance
+    [ "$(systemctl show -p NeedDaemonReload --value "${f/@./@on.}" 2>/dev/null)" = yes ] && stale="$stale $f"
 done
 if [ -z "$stale" ]; then ok "systemd has the current unit files"
 elif [ "$MODE" = check ]; then todo "unit files changed on disk, daemon-reload needed:$stale"

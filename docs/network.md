@@ -99,6 +99,17 @@ husky_phone_wifi on                    # prints the robot's address for the phon
 husky_phone_wifi off                   # back to Husky5G
 ```
 
+The *iPhone* and *Router* buttons of the web manager's Network card do the same
+(`phone_wifi@on.service`, `phone_wifi@off.service`). From the phone:
+
+1. Connected to Husky5G, open `http://cpr-gnr107.local:5050/` and tap *iPhone*.
+2. Within 2 minutes, turn the Personal Hotspot on and stay on its screen. The
+   phone leaves Husky5G to do it, so the robot waits on Husky5G until it sees
+   the hotspot; if it does not appear, the robot stays there.
+3. When the phone shows a connected device, reload the same address.
+
+To go back tap *Router*, or turn the hotspot off.
+
 - The robot joins the hotspot by itself only when Husky5G is off. If the phone
   leaves, NetworkManager returns to Husky5G, so leave the router on.
 - Only 5 GHz is accepted (iPhone 12 or later, *Maximize Compatibility* off):

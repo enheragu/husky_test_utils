@@ -24,6 +24,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 | `autonomy` | route manager, planner and velocity gate (husky_navigation `robot.launch mode:=autonomy`), always disarmed at the start | administrator | never |
 | `multispectral_cameras` | Multispectral rig: Basler visible + FLIR LWIR, buffer handlers, session services | administrator | no, on demand |
 | `fisheye_cameras` | Fisheye rig: front + rear Basler | administrator | no, on demand |
+| `phone_wifi@on`, `phone_wifi@off` | moves the robot's WiFi to the iPhone's hotspot and back (`scripts/system/phone_wifi.sh`), from the web manager | root | never |
 | `husky_log_cleanup.timer` | hourly `husky_log_cleanup.service`: old and oversized ROS logs | root | yes |
 | `conky` | desktop widgets (see [Conky](../README.md#conky-desktop-monitor)) | root, conky as administrator | enabled by hand |
 
@@ -31,7 +32,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 
 [`scripts/install/install_system.sh`](../scripts/install/install_system.sh)
 links every unit except `conky`, enables all of them except the two camera
-units, `slam` and `autonomy` (started on demand) and `husky_log_cleanup.service` (started by its
+units, `slam`, `autonomy` and `phone_wifi@` (started on demand) and `husky_log_cleanup.service` (started by its
 timer), and masks the stock linuxptp `ptp4l` and `phc2sys` units (see the
 [README](../README.md#system-installation) for everything else it does):
 
