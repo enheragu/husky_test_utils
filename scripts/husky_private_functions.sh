@@ -60,8 +60,6 @@ function _husky_export_ip() {
 	export MULTISPECTRAL_VISIBLE_IP="192.168.4.5"
 	export MULTISPECTRAL_LWIR_IP="192.168.4.6"
 	
-	export HUSKY_WIFI_IP=192.168.1.151 # Static IP configured 
-	# export HUSKY_WIFI_IP=$(ip addr show wlp3s0 | grep "inet " | awk '{print $2}' | cut -d/ -f1)
 
 }
 

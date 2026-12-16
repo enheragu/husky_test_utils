@@ -106,7 +106,8 @@ The *iPhone* and *Router* buttons of the web manager's Network card do the same
 2. Within 2 minutes, turn the Personal Hotspot on and stay on its screen. The
    phone leaves Husky5G to do it, so the robot waits on Husky5G until it sees
    the hotspot; if it does not appear, the robot stays there.
-3. When the phone shows a connected device, reload the same address.
+3. When the phone shows a connected device, reload the same address, or open
+   `http://172.20.10.2:5050/` (sometimes `.3`) if the name does not resolve.
 
 To go back tap *Router*, or turn the hotspot off.
 

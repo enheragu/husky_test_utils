@@ -33,11 +33,13 @@ cs=$("$HERE/../ptp/clock_state.sh"); [ "$cs" = invalid ] && fail "clock_state=$c
 
 echo "== PTP"
 for nic in enp1s0 enp2s0; do
-    off=$(journalctl -u ptp_phc2sys -b --no-pager -o cat | grep "$nic sys offset" | tail -1 | awk '{for (i=1;i<NF;i++) if ($i=="offset") {print $(i+1); exit}}')
-    if [ -n "$off" ] && [ "${off#-}" -lt 100000 ]; then pass "$nic PHC offset ${off} ns"; else fail "$nic PHC offset '${off}' ns"; fi
+    off=$(journalctl -u ptp_phc2sys -b --since "-5min" --no-pager -o cat | grep "$nic sys offset" | tail -1 | awk '{for (i=1;i<NF;i++) if ($i=="offset") {print $(i+1); exit}}')
+    if [ -n "$off" ] && [ "${off#-}" -lt 100000 ]; then pass "$nic PHC offset ${off} ns"; else fail "$nic PHC offset '${off:-none in the last 5 min}' ns"; fi
 done
-n_master=$(journalctl -u ptp_cameras_lidar -b --no-pager -o cat | grep -cE "to (GRAND_)?MASTER")
-[ "$n_master" -ge 2 ] && pass "ptp4l MASTER on both ports" || fail "ptp4l MASTER transitions: $n_master"
+for port in 1 2; do     # the last state change of each port (linuxptp: "port 1: LISTENING to MASTER on ...")
+    state=$(journalctl -u ptp_cameras_lidar -b --no-pager -o cat | grep -oE "port $port[: (].* to [A-Z_]+" | tail -1 | awk '{print $NF}')
+    case "$state" in MASTER|GRAND_MASTER) pass "ptp4l port $port is $state";; *) fail "ptp4l port $port is '${state:-unknown}'";; esac
+done
 # Port state and offset from the grandmaster: SLAVE alone also covers "locked but
 # far" (the Ouster did not step after a late clock step, see ouster_ptp_guard)
 read -r op ooff < <(curl -s -m 3 "http://$OUSTER_IP/api/v1/time/ptp" | python3 -c '

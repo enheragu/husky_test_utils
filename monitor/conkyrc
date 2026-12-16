@@ -42,7 +42,7 @@ ${lua_parse conky_camerasStatus}
 ${color #2C001E}$hr
 ${color #FFFFFF}${font Ubuntu:bold:size=13}Sensors setup ${hr}$font
 ${color #FFFFFF}${font Ubuntu:size=9}
-· Wifi access IP: ${alignr}$HUSKY_WIFI_IP #${addr wlp3s0}
+· Wifi access IP: ${alignr}${addr wlp3s0}
 
 · Husky OBC IP: ${alignr}$HUSKY_OBC_IP
 · Ouster IP: ${alignr}$HUSKY_LIDAR_IP

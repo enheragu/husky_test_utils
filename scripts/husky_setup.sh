@@ -49,10 +49,6 @@ function husky_ros_setup() {
 	# export ROS_IP=127.0.0.1
 	# export ROS_MASTER_IP=http://192.168.88.253:11311
 
-	# export ROS_HOSTNAME=$HUSKY_WIFI_IP	
-	# export ROS_MASTER_URI=http://$HUSKY_WIFI_IP:11311
-	# export ROS_IP=$HUSKY_WIFI_IP							
-
 	# export ROS_MASTER_URI=http://$OWN_IP:11311	# ROS Master IP
 	# export ROS_IP=$OWN_IP						# ROS IP of this OBC
 	
