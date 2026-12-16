@@ -10,7 +10,7 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 - Feature: the robot can use an iPhone's hotspot to get RTK corrections (`husky_phone_wifi`, or the web manager's Network card), without spending mobile data on anything else. The robot leaves its router only once it sees the hotspot; run the system installer again after updating.
 - Breaking: the environment variables `HUSKY_CONTROLLER_TOPICS`, `HUSKY_SENSORS_TOPICS` and `HUSKY_LOCALZATION_TOPICS` are gone; nothing used them and most of their topics no longer existed. To record an outing for the SLAM, use husky_navigation's `deploy/record_slam_bag.sh`.
 - Bugfix: the desktop widgets and the web manager showed the WiFi address of an old network; they now show the current one (`HUSKY_WIFI_IP` is gone).
-- Bugfix: the check after booting took any clock offset of the log, however old, and any past change of state of the PTP ports; it now looks at the last five minutes and at the state of each port.
+- Bugfix: the check after booting took any clock offset of the log, however old, and any past change of state of the PTP ports; it now looks at the last five minutes and at the present state of both ports.
 - The acceptance capture can make several recordings and checks the session folder of each one (one folder per recording since multispectral_acquire 1.1.0).
 - Feature: the autonomy drives through its own twist_mux input, below the joystick, the keyboard and the interactive markers (needs husky_manager with `config/husky_control_extras.yaml`); run the system installer again after updating and restart the base.
 

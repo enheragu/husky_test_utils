@@ -36,10 +36,10 @@ for nic in enp1s0 enp2s0; do
     off=$(journalctl -u ptp_phc2sys -b --since "-5min" --no-pager -o cat | grep "$nic sys offset" | tail -1 | awk '{for (i=1;i<NF;i++) if ($i=="offset") {print $(i+1); exit}}')
     if [ -n "$off" ] && [ "${off#-}" -lt 100000 ]; then pass "$nic PHC offset ${off} ns"; else fail "$nic PHC offset '${off:-none in the last 5 min}' ns"; fi
 done
-for port in 1 2; do     # the last state change of each port (linuxptp: "port 1: LISTENING to MASTER on ...")
-    state=$(journalctl -u ptp_cameras_lidar -b --no-pager -o cat | grep -oE "port $port[: (].* to [A-Z_]+" | tail -1 | awk '{print $NF}')
-    case "$state" in MASTER|GRAND_MASTER) pass "ptp4l port $port is $state";; *) fail "ptp4l port $port is '${state:-unknown}'";; esac
-done
+# one ptp4l per NIC, both log as "port 1": as many are MASTER now as went in minus those that left
+ptp=$(journalctl -u ptp_cameras_lidar -b --no-pager -o cat)
+n_master=$(( $(echo "$ptp" | grep -cE "to (GRAND_)?MASTER") - $(echo "$ptp" | grep -cE "port 1: (GRAND_)?MASTER to") ))
+[ "$n_master" -eq 2 ] && pass "ptp4l MASTER on both NICs" || fail "ptp4l MASTER on $n_master of 2 NICs"
 # Port state and offset from the grandmaster: SLAVE alone also covers "locked but
 # far" (the Ouster did not step after a late clock step, see ouster_ptp_guard)
 read -r op ooff < <(curl -s -m 3 "http://$OUSTER_IP/api/v1/time/ptp" | python3 -c '
