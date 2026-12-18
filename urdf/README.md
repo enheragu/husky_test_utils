@@ -8,13 +8,26 @@ loaded by `husky_description` through `HUSKY_URDF_EXTRAS`, exported by
 
 | Frame | Parent | Notes |
 |-------|--------|-------|
-| `os_sensor` (Ouster) | `top_plate_link` | measured: -0.075, 0, 0.58 m (`HUSKY_LIDAR_XYZ`); the driver adds `os_lidar` and `os_imu` |
+| `os_sensor` (Ouster) | `top_plate_link` | measured: -0.075, 0, 0.525 m and 0.30, -0.63, -0.38 deg of roll, pitch, yaw (`HUSKY_LIDAR_XYZ`, `HUSKY_LIDAR_RPY`; see below); the driver adds `os_lidar` and `os_imu` |
 | `multispectral_top` → `multispectral_base` | `os_sensor` | camera mount, hanging below the Ouster (top and base of the 48.3 mm high mount) |
 | `multispectral_focal_base` | `multispectral_base` | midpoint of the two focal points |
 | `visible_camera_frame` → `visible_camera_optical_frame` | `multispectral_focal_base` | Basler focal point (body X forward; optical Z forward, X right, Y down) |
 | `lwir_camera_frame` → `lwir_camera_optical_frame` | `multispectral_focal_base` | FLIR focal point |
 | `ouster_visual` | `os_sensor` | Ouster mesh for rviz only |
-| `gps_link` (GPS antenna) | `top_plate_front_link` | 0.08, 0, 0.245 m (`HUSKY_GPS_XYZ` overrides it) |
+| `gps_link` (GPS antenna) | `top_plate_front_link` | -0.08, 0, 0.045 m (`HUSKY_GPS_XYZ` overrides it; see below) |
+
+How the Ouster and the antenna were measured (2026-12-16):
+
+- **Ouster height**: 0.89 m from the floor to its base with a tape, so 0.905 m
+  to `os_sensor`; the floor seen by the LiDAR gives 0.90 m.
+- **Ouster pitch and yaw**: direction in which the robot drives straight, seen
+  from the LiDAR odometry. Five outings give the same within 0.03 deg. The
+  floor of the laboratory gives the same pitch, and the roll (+-0.1 deg).
+- **Antenna**: 36 cm ahead of the Ouster with RTK, 37 with a tape. It rests on
+  the top plate; the 5 cm up to its phase centre are an estimate.
+
+Recordings before this date carry other values: the Ouster 5.5 cm higher and
+level, the antenna 16 cm further ahead and 20 cm higher.
 
 The camera mount is the same 3D-printed part as on HITOS; its figures come from
 its CAD (`camera_pair_paralel_v2.scad` in the multispectral_hw_mount

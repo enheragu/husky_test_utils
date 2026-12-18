@@ -135,8 +135,9 @@ function _husky_setup_urdf() {
 	export HUSKY_IMU_PARENT="top_plate_link"
 		
 	#export HUSKY_LIDAR_XYZ="$(echo "0.291+$um7_imu_enclosure_x_size*0.5" | bc) 0 0.361925"
-	export HUSKY_LIDAR_XYZ="-0.075 0 0.58" 
-	export HUSKY_LIDAR_RPY="0 0 0"
+	# Height with a tape and against the floor; angles from the driving direction seen by the LiDAR (5 outings): urdf/README.md
+	export HUSKY_LIDAR_XYZ="-0.075 0 0.525"
+	export HUSKY_LIDAR_RPY="0.0052 -0.0110 -0.0066"
 	
 }
 

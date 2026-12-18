@@ -9,6 +9,7 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 - Feature: the safe shutdown stops everything: first the autonomy, then the captures, the SLAM and any rosbag being recorded.
 - Feature: the robot can use an iPhone's hotspot to get RTK corrections (`husky_phone_wifi`, or the web manager's Network card), without spending mobile data on anything else. The robot leaves its router only once it sees the hotspot; run the system installer again after updating.
 - Breaking: the environment variables `HUSKY_CONTROLLER_TOPICS`, `HUSKY_SENSORS_TOPICS` and `HUSKY_LOCALZATION_TOPICS` are gone; nothing used them and most of their topics no longer existed. To record an outing for the SLAM, use husky_navigation's `deploy/record_slam_bag.sh`.
+- Bugfix: the robot model had the GPS antenna 16 cm too far ahead and 20 cm too high, and the LiDAR 5.5 cm too high and without its small tilt (0.6 deg). Everything recorded before carries the old values ([urdf/README.md](urdf/README.md)).
 - Bugfix: the desktop widgets and the web manager showed the WiFi address of an old network; they now show the current one (`HUSKY_WIFI_IP` is gone).
 - Bugfix: the check after booting took any clock offset of the log, however old, and any past change of state of the PTP ports; it now looks at the last five minutes and at the present state of both ports.
 - The acceptance capture can make several recordings and checks the session folder of each one (one folder per recording since multispectral_acquire 1.1.0).
