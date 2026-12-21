@@ -8,7 +8,7 @@
 #
 # Items (the reasons for each one are in docs/):
 #   units      systemd units of this repo linked in /etc/systemd/system and enabled
-#              (camera units only linked: they are started on demand), incl. the
+#              (cameras, autonomy and rosbags only linked: they are started on demand), incl. the
 #              hourly ROS log cleanup timer; stock linuxptp ptp4l/phc2sys masked
 #              (they would start a second ptp4l)
 #   journald   size and rate limits (config/journald/husky.conf)
@@ -26,8 +26,8 @@ REPO=/home/administrator/eeha/test_utils
 HM=/home/administrator/husky_noetic_ws/src/husky_manager
 UNIT_DIR=$REPO/systemctl_services
 # names without a suffix are .service units
-ENABLED_UNITS="roscore husky_base sensors localization nic_tuning ptp_phc2sys ptp_cameras_lidar husky_web_manager multispectral_gui fisheye_gui nav_gui husky_log_cleanup.timer"
-LINKED_UNITS="multispectral_cameras fisheye_cameras slam autonomy phone_wifi@ husky_log_cleanup.service"
+ENABLED_UNITS="roscore husky_base sensors localization nic_tuning ptp_phc2sys ptp_cameras_lidar husky_web_manager multispectral_gui fisheye_gui nav_gui slam husky_log_cleanup.timer"
+LINKED_UNITS="multispectral_cameras fisheye_cameras autonomy record_bag@ phone_wifi@ husky_log_cleanup.service"
 MASKED_UNITS="ptp4l phc2sys"
 SUDOERS_SRC=$HM/src/web_manager/sudoers.d/husky-manager
 SUDOERS_DST=/etc/sudoers.d/husky-manager

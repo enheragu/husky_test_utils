@@ -20,10 +20,11 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 | `multispectral_gui` | Multispectral camera GUI, port 5051 | administrator | yes |
 | `fisheye_gui` | Fisheye camera GUI, port 5052 | administrator | yes |
 | `nav_gui` | navigation GUI, port 5053 (husky_navigation); skipped if husky_navigation is not installed | administrator | yes |
-| `slam` | LiDAR odometry, localization in the map and map session (husky_navigation `robot.launch mode:=localize`) | administrator | no, on demand |
+| `slam` | LiDAR odometry, localization in the map and map session (husky_navigation `robot.launch mode:=localize`) | administrator | yes |
 | `autonomy` | route manager, planner and velocity gate (husky_navigation `robot.launch mode:=autonomy`), always disarmed at the start | administrator | never |
 | `multispectral_cameras` | Multispectral rig: Basler visible + FLIR LWIR, buffer handlers, session services | administrator | no, on demand |
 | `fisheye_cameras` | Fisheye rig: front + rear Basler | administrator | no, on demand |
+| `record_bag@slam`, `record_bag@calibration` | rosbag of the raw sensor data, the second one with the Multispectral cameras (husky_navigation `deploy/record_bag.sh`) | administrator | never |
 | `phone_wifi@on`, `phone_wifi@off` | moves the robot's WiFi to the iPhone's hotspot and back (`scripts/system/phone_wifi.sh`), from the web manager | root | never |
 | `husky_log_cleanup.timer` | hourly `husky_log_cleanup.service`: old and oversized ROS logs | root | yes |
 | `conky` | desktop widgets (see [Conky](../README.md#conky-desktop-monitor)) | root, conky as administrator | enabled by hand |
@@ -32,7 +33,7 @@ connected and stopped the way they are: [docs/services.md](../docs/services.md).
 
 [`scripts/install/install_system.sh`](../scripts/install/install_system.sh)
 links every unit except `conky`, enables all of them except the two camera
-units, `slam`, `autonomy` and `phone_wifi@` (started on demand) and `husky_log_cleanup.service` (started by its
+units, `autonomy`, `record_bag@` and `phone_wifi@` (started on demand) and `husky_log_cleanup.service` (started by its
 timer), and masks the stock linuxptp `ptp4l` and `phc2sys` units (see the
 [README](../README.md#system-installation) for everything else it does):
 
@@ -51,7 +52,7 @@ sudo systemctl enable /home/administrator/eeha/test_utils/systemctl_services/con
 
 ```
 nic_tuning ─ ptp_phc2sys ─ ptp_cameras_lidar
-roscore ─ husky_base ─ sensors ─ localization ─ (slam ─ autonomy)
+roscore ─ husky_base ─ sensors ─ localization ─ slam ─ (autonomy)
         └ husky_web_manager ─ multispectral_gui, fisheye_gui, nav_gui
 ```
 
@@ -68,10 +69,13 @@ and finish writing. The shell functions `husky_launch_multispectral_camera`
 and `husky_launch_fisheye_cameras` do not use the units: they run the same
 launch in the terminal.
 
-`slam` and `autonomy` are started and stopped from the web manager or the
-navigation GUI. Starting `autonomy` also starts `slam`; stopping `slam` stops
-`autonomy`. The robot moves on its own only after the operator arms it in the
+`slam` starts at boot; it and `autonomy` are started and stopped from the web
+manager or the navigation GUI. Starting `autonomy` also starts `slam`; stopping
+`slam` stops `autonomy`. The robot moves on its own only after the operator arms it in the
 navigation GUI.
+
+The rosbags are started and stopped with the *Rosbags* switches of the web
+manager, or with `~/eeha/husky_navigation/deploy/record_bag.sh start|stop slam|calibration`.
 
 ### Stopping
 

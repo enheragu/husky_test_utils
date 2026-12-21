@@ -21,9 +21,10 @@ absolute paths under `/home/administrator/eeha/test_utils`.
 | `husky_web_manager` | web manager, port 5050 | administrator | yes | on failure |
 | `multispectral_gui`, `fisheye_gui` | camera GUIs, ports 5051 and 5052 | administrator | yes | on failure |
 | `nav_gui` | husky_navigation's navigation GUI, port 5053 | administrator | yes, if installed | on failure |
-| `slam` | husky_navigation `robot.launch mode:=localize` (LiDAR odometry, localization in the map, map session) | administrator | no, on demand | on failure |
+| `slam` | husky_navigation `robot.launch mode:=localize` (LiDAR odometry, localization in the map, map session, black box) | administrator | yes | on failure |
 | `autonomy` | husky_navigation `robot.launch mode:=autonomy` (route manager, planner, velocity gate) | administrator | never | no |
 | `multispectral_cameras`, `fisheye_cameras` | multispectral_acquire's `launch_with_timestamp.sh multispectral` / `fisheye` (cameras, buffer handlers, session services) | administrator | no, on demand | no (the nodes respawn inside the launch) |
+| `record_bag@slam`, `record_bag@calibration` | husky_navigation `deploy/record_bag.sh run <kind>`: rosbag of the raw sensor data ([below](#rosbags)) | administrator | never | on failure |
 | `phone_wifi@on`, `phone_wifi@off` | `phone_wifi.sh`: WiFi to the iPhone's hotspot and back ([network.md](network.md#iphone-hotspot-for-rtk-corrections)), from the web manager | root | never | no (oneshot) |
 | `husky_log_cleanup.timer` | hourly `clean_ros_logs.sh` (see Logs) | root | yes | - |
 | `conky` | desktop widgets: `husky_conky_monitor.sh` waits for the X display and starts conky and the sensor checker as administrator | root | when enabled by hand | on failure |
@@ -43,11 +44,12 @@ script in the foreground of the terminal.
 
 ```
 network ─ nic_tuning ─ ptp_phc2sys (after chrony, waits up to 90 s) ─ ptp_cameras_lidar
-roscore ─ husky_base ─ sensors (after nic_tuning and PTP; waits up to 180 s for the Ouster) ─ localization
+roscore ─ husky_base ─ sensors (after nic_tuning and PTP; waits up to 180 s for the Ouster) ─ localization ─ slam
         └ husky_web_manager ─ multispectral_gui, fisheye_gui, nav_gui
 graphical.target ─ conky
 on demand: multispectral_cameras, fisheye_cameras (after sensors, nic_tuning and PTP; need the data disk)
-           slam (after sensors and localization) ─ autonomy
+           autonomy (after slam)
+           record_bag@slam, record_bag@calibration (after sensors; need the data disk)
 ```
 
 - Drivers start after `nic_tuning` (the ring change resets the links) and
@@ -76,9 +78,10 @@ Three units, each usable without the next one:
 - `localization` is the odometry (wheels, UM7, GNSS). It is always on: the
   captures store it and the SLAM needs its `odom → base_link`. It goes on if
   the SLAM stops or loses the LiDAR.
-- `slam` places the robot in the map. It is on demand until its CPU use next
-  to a capture has been measured on the robot; to start it at boot, move it
-  from `LINKED_UNITS` to `ENABLED_UNITS` in `install_system.sh`.
+- `slam` places the robot in the map. It starts at boot, so the position in
+  the map is there without anybody asking for it; next to a capture and the
+  autonomy it leaves about 60 % of the CPU idle. Stop it in the web manager
+  before running `robot.launch` by hand with another mode.
 - `slam` and `autonomy` wait up to 20 s for a synchronised clock and refuse to
   start on one years off (dead CMOS battery, no NTP or GNSS yet;
   [time_base.md](time_base.md#the-rtc-problem)); the SLAM retries by itself.
@@ -95,6 +98,16 @@ husky_navigation is a separate workspace (`HUSKY_NAV_WS`, default
 `~/nav_ws`) whose Python packages go first on the path, and the capture keeps
 the system ones. Without that workspace, `slam` and `autonomy` refuse to start
 (`AssertPathExists=`) and `nav_gui` is skipped at boot (`ConditionPathExists=`).
+
+## Rosbags
+
+`record_bag@slam` and `record_bag@calibration` run husky_navigation's
+`deploy/record_bag.sh`, which knows what each bag has. The web manager's
+*Rosbags* switches and the script in a terminal (`record_bag.sh start|stop|status`)
+control the same units. They are units, not children of the web manager,
+because systemd stops a service together with all its children: a restart of
+the web manager would cut the bag. The recorder gets SIGINT, closes the bag
+and exits; one that dies goes on in a new folder.
 
 ## Clean stops
 
@@ -168,8 +181,8 @@ the [services README](../systemctl_services/README.md#stopping); the design:
   subfolders says when the last file was written. The script waits for 3 s
   without a new file, at most 30 s.
 - The units that write data (both camera units and `slam`, which closes its map
-  session) are stopped in parallel. `rosbag record` processes started by hand
-  then get SIGINT and up to 20 s: a recorder killed by the power-off leaves its
+  session) are stopped in parallel. Any `rosbag record` (the `record_bag@` units,
+  or one started by hand) then gets SIGINT and up to 20 s: a recorder killed by the power-off leaves its
   last bag as `.active`, to be reindexed. `sensors` is next, then `sync`, then
   `shutdown -h now`.
 - It runs as administrator and every privileged command goes through

@@ -43,7 +43,7 @@ RIGS=${HUSKY_RECORDING_RIGS:-"Multispectral Fisheye"}
 FIRST_UNITS="autonomy.service"
 WRITER_UNITS="multispectral_cameras.service fisheye_cameras.service slam.service"   # stopped together
 LATER_UNITS="sensors.service"                                           # after everything that reads them
-ROSBAG_PATTERN=${ROSBAG_PATTERN:-'/rosbag/record( |$)'}                 # pgrep -f, recorders started by hand
+ROSBAG_PATTERN=${ROSBAG_PATTERN:-'/rosbag/record( |$)'}                 # pgrep -f: record_bag@ units, a terminal
 BAG_TIMEOUT=${BAG_TIMEOUT:-20}                                          # to close the bags [s]
 QUIET_S=3
 MAX_WAIT_S=30
@@ -224,7 +224,7 @@ stop_unit() {  # returns 1 on a problem (runs in a subshell for the parallel sto
     return 1
 }
 
-stop_rosbags() {  # recorders outside the units (record_slam_bag.sh, a terminal)
+stop_rosbags() {  # husky_navigation's record_bag@ units or a terminal: SIGINT is a clean end for both
     local pids pid t0
     pids=$(pgrep -f "$ROSBAG_PATTERN" | paste -sd' ')
     if [ -z "$pids" ]; then

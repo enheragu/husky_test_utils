@@ -1,0 +1,21 @@
+[Unit]
+Description="Rosbag recorder: %i (husky_navigation deploy/record_bag.sh)"
+After=roscore.service sensors.service
+Requires=roscore.service
+RequiresMountsFor=/media/administrator/data
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# record_bag@slam and record_bag@calibration, started and stopped by record_bag.sh (web manager switches or a terminal).
+# A unit of its own: a restart of the web manager must not cut the bag. No [Install]: it never records at boot.
+[Service]
+Type=simple
+User=administrator
+ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; exec /home/administrator/eeha/husky_navigation/deploy/record_bag.sh run %i"
+# A recorder that dies goes on in a new folder
+Restart=on-failure
+RestartSec=5
+# SIGINT to the recorder: it closes and indexes the bag before exiting
+TimeoutStopSec=30
+KillMode=mixed
+KillSignal=SIGINT
