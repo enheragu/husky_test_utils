@@ -28,8 +28,24 @@ echo "== clock"
 rtc=$(echo "$KMSG" | grep -m1 "RTC time" | sed 's/^\[[^]]*\] //')
 case "$rtc" in *2009-01-01*) warn "RTC was reset at power-off ($rtc): replace CMOS battery";; "") warn "no RTC line";; *) pass "RTC kept time ($rtc)";; esac
 st=$(cat /run/husky_time_state 2>/dev/null); echo "  info  PTP started with clock state: ${st:-?}"
-[ "$(timedatectl show -p NTPSynchronized --value)" = yes ] && pass "NTP synchronised" || warn "NTP not synchronised"
-cs=$("$HERE/../ptp/clock_state.sh"); [ "$cs" = invalid ] && fail "clock_state=$cs" || pass "clock_state=$cs"
+# Unsynchronised is a FAIL (2026-12-18: booted at 2024-06-17 without the lab cable; chrony would have stepped the clock
+# 2.5 years mid-run when the GNSS time came): the SLAM and the autonomy refuse a clock years off (wait_clock_sync.sh).
+FIX="lab cable (NTP), outdoors (GNSS time), or from a PC: ssh -t administrator@<robot> \"sudo date -u -s @\$(date +%s)\""
+cs=$("$HERE/../ptp/clock_state.sh")
+case "$cs" in
+    ntp_synced) pass "clock synchronised ($(chronyc -n tracking 2>/dev/null | awk -F': ' '/^Reference ID/{print $2}'))";;
+    invalid) fail "clock NOT SET ($(date -Is), RTC reset): SLAM and autonomy will not start; set it: $FIX";;
+    *) fail "clock not synchronised ($cs, $(date -Is)): NTP or GNSS may still step it; $FIX";;
+esac
+# A unit started before chrony set the clock: its ROS time jumped under it (the step moved the clock by years). The
+# realtime systemd recorded when it started, against the one its monotonic start time gives now.
+now=$(date +%s); up=$(cut -d' ' -f1 /proc/uptime)
+for u in roscore husky_base sensors localization slam autonomy; do
+    rt=$(systemctl show "$u" -p ActiveEnterTimestamp --value); mono=$(systemctl show "$u" -p ActiveEnterTimestampMonotonic --value)
+    [ "$(systemctl is-active "$u")" = active ] && [ -n "$rt" ] && [ "${mono:-0}" -gt 0 ] || continue
+    d=$(awk -v n="$now" -v up="$up" -v m="$mono" -v r="$(date -d "$rt" +%s)" 'BEGIN { printf "%d", (n - (up - m / 1e6)) - r }')
+    [ "${d#-}" -gt 60 ] && fail "$u started before the clock was set (it moved $d s since): restart the ROS services (sudo systemctl restart roscore)"
+done
 
 echo "== PTP"
 for nic in enp1s0 enp2s0; do

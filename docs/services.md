@@ -79,6 +79,9 @@ Three units, each usable without the next one:
 - `slam` places the robot in the map. It is on demand until its CPU use next
   to a capture has been measured on the robot; to start it at boot, move it
   from `LINKED_UNITS` to `ENABLED_UNITS` in `install_system.sh`.
+- `slam` and `autonomy` wait up to 20 s for a synchronised clock and refuse to
+  start on one years off (dead CMOS battery, no NTP or GNSS yet;
+  [time_base.md](time_base.md#the-rtc-problem)); the SLAM retries by itself.
 - `autonomy` wants `slam` (starting it starts both) and is `PartOf=` it
   (stopping or restarting `slam` does the same to it). It has no `Restart=` and
   no `[Install]`, and starts disarmed: only the operator, in the navigation

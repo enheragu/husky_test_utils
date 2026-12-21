@@ -9,6 +9,9 @@ AssertPathExists=/home/administrator/nav_ws/devel/setup.bash
 [Service]
 Type=simple
 User=administrator
+# Not on a clock years off (dead CMOS battery, no NTP or GNSS yet): the run would be mis-dated and chrony would step the
+# clock under it when the time arrives. Waits up to 20 s (the web manager waits 30), then fails with the fix in the journal (docs/time_base.md).
+ExecStartPre=/home/administrator/eeha/test_utils/scripts/ptp/wait_clock_sync.sh --require
 ExecStart=/bin/bash -c "source /home/administrator/husky_setup.sh; _husky_check_setup; husky_nav_setup || exit 1; echo '[slam.service] Run husky_navigation SLAM'; exec /opt/ros/noetic/bin/roslaunch --wait husky_nav_robot robot.launch mode:=localize"
 Restart=on-failure
 RestartSec=10

@@ -8,6 +8,8 @@ Covered: order of the steps (recording OFF through each rig's `recording_control
 
 `test_blur_estimate.py` runs [`scripts/acceptance/blur_estimate.py`](../scripts/acceptance/blur_estimate.py) on a synthetic session folder (visible, odometry and UM7 yaml, no images): per-frame blur, yaw rate from the IMU with the odometry as fallback, sub-millisecond exposures in ns, motion classes, `--depth`, `--step`, the CSV and an empty session.
 
+`test_clock_sync.py` tests [`scripts/ptp/wait_clock_sync.sh`](../scripts/ptp/wait_clock_sync.sh) with a stub `clock_state.sh`: the PTP use goes on whatever the state and writes it; `--require` (SLAM and autonomy units) starts at once on a synchronised clock, waits for it, starts on a plausible one with a warning and refuses one years off with the fix.
+
 Run all tests in a network-isolated Ubuntu 20.04 container:
 
 ```sh

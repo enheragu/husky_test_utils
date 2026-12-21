@@ -25,6 +25,33 @@ Replacing the battery is the fix. `scripts/acceptance/post_boot_check.sh`
 reports `RTC kept time` when the RTC survived the last power-off and warns
 otherwise.
 
+Until then the robot must not run on that clock unnoticed (2026-12-18: it
+booted at 2024-06-17 without the lab cable, and chrony would have stepped
+the clock 2.5 years mid-run once the GNSS time arrived):
+
+- `slam.service` and `autonomy.service` run `wait_clock_sync.sh --require`
+  first: up to 20 s for a synchronised clock, then they start on a plausible
+  one (with a warning in the journal) and refuse one years off (`invalid`),
+  with the fix in the journal. The SLAM retries every few seconds
+  (`Restart=on-failure`), so it starts by itself once the clock is set; the
+  autonomy is started again from the GUI or the web manager. chrony therefore
+  steps the clock before the SLAM runs, never under it: after its first
+  updates (`makestep 1 3`) it only slews.
+- `post_boot_check.sh` fails on a clock that is not synchronised, and on a
+  ROS unit that started before the clock was set (the realtime systemd
+  recorded at its start against the one its monotonic start time gives now):
+  restart the ROS services then (`sudo systemctl restart roscore`, which
+  restarts every unit that requires it).
+- the web manager's clock banner says what to do.
+
+Setting the clock: the lab cable (NTP, ~30 s), outdoors (the GNSS time, a
+few minutes after the receiver tracks satellites), or from a PC with the
+right time, `ssh -t administrator@<robot> "sudo date -u -s @$(date +%s)"`
+(within a second or two; NTP or GNSS refine it later by slewing, or with
+one step of a few seconds within chrony's first updates). The sensors,
+husky_base and the localization start whatever the clock (the GNSS time
+itself comes through `sensors.service`).
+
 ## Is the clock trustworthy? (`scripts/ptp/clock_state.sh`)
 
 `clock_state.sh` prints one word:
