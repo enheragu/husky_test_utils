@@ -35,7 +35,15 @@ subnet.
 - sets the NetworkManager connection of enp2s0 to the static address
   169.254.123.145/16 with `ipv4.never-default` (the Ouster's UDP
   destination);
+- gives the connections of enp1s0 and enp2s0 autoconnect priority 10;
 - installs the dispatcher hook below.
+
+Without that priority, a connection that is not tied to any NIC (here
+«Ethernet», DHCP, the one eno1 uses for the lab cable) competes for the sensor
+NICs. On 2026-12-21 the robot booted without the lab cable: «Ethernet» found
+eno1 free of carrier and took enp2s0, and the LiDAR only answered 5.5 min later,
+after four DHCP timeouts of 45 s, with the sensors, the odometry and the SLAM
+waiting for it.
 
 `post_boot_check.sh` verifies that enp1s0 has no link-local address, that
 enp2s0 has the static one, that the route to the Ouster goes through enp2s0

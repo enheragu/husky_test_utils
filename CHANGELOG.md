@@ -14,6 +14,7 @@ Versioning note: semantic versioning. Minor releases mark visible feature jumps;
 - Bugfix: the robot model had the GPS antenna 16 cm too far ahead and 20 cm too high, and the LiDAR 5.5 cm too high and without its small tilt (0.6 deg). Everything recorded before carries the old values ([urdf/README.md](urdf/README.md)).
 - Bugfix: the desktop widgets and the web manager showed the WiFi address of an old network; they now show the current one (`HUSKY_WIFI_IP` is gone).
 - Bugfix: the check after booting took any clock offset of the log, however old, and any past change of state of the PTP ports; it now looks at the last five minutes and at the present state of both ports.
+- Bugfix: booted without the lab cable, the robot had no LiDAR for 5.5 minutes, because another network connection could take its network port. The system installer gives the ports of the LiDAR and the cameras to their own connections; run it again after updating.
 - The acceptance capture can make several recordings and checks the session folder of each one (one folder per recording since multispectral_acquire 1.1.0).
 - Feature: the autonomy drives through its own twist_mux input, below the joystick, the keyboard and the interactive markers (needs husky_manager with `config/husky_control_extras.yaml`); run the system installer again after updating and restart the base.
 

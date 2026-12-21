@@ -14,6 +14,7 @@
 #   journald   size and rate limits (config/journald/husky.conf)
 #   dhcpcd     leaves the sensor NICs to NetworkManager (denyinterfaces enp1s0 enp2s0)
 #   enp2s0     NetworkManager static 169.254.123.145/16 (Ouster UDP destination)
+#   nic-prio   enp1s0 and enp2s0 take their own NetworkManager connection at boot, never a generic one
 #   nm-hook    dispatcher hook that keeps the Ouster /32 route after link flaps;
 #              removes the obsolete 99-remove-linklocal-enp1s0 hook
 #   sudoers    husky_manager web manager rules (validated with visudo)
@@ -40,6 +41,7 @@ HOOK_DST=/etc/NetworkManager/dispatcher.d/98-husky-ouster-route
 JOURNALD_SRC=$REPO/config/journald/husky.conf
 JOURNALD_DST=/etc/systemd/journald.conf.d/husky.conf
 ENP2S0_ADDR=169.254.123.145/16
+NIC_PRIORITY=10            # generic connections have 0
 OUSTER=169.254.252.240
 PHASE_LOCK_OFFSET=174600   # (100 ms - 51.5 ms scan offset) x 3600 mdeg/ms
 
@@ -135,12 +137,21 @@ else backup /etc/dhcpcd.conf
      printf '\n# husky: enp1s0 (GigE cameras) and enp2s0 (Ouster) are managed by NetworkManager\ndenyinterfaces enp1s0 enp2s0\n' >> /etc/dhcpcd.conf
      did "dhcpcd denyinterfaces (effective next boot)"; fi
 
+# The connection made for a NIC, not the one active on it: that may be a generic one (docs/network.md).
+nic_con() {
+    local uuid
+    for uuid in $(nmcli -g UUID con show); do
+        [ "$(nmcli -g connection.interface-name con show "$uuid")" = "$1" ] || continue
+        nmcli -g connection.id con show "$uuid"; return
+    done
+}
+
 echo "[enp2s0]"
-con=$(nmcli -t -f NAME,DEVICE con show | awk -F: '$2=="enp2s0"{print $1; exit}')
+con=$(nic_con enp2s0)
 cur=$(nmcli -g ipv4.method,ipv4.addresses con show "$con" 2>/dev/null | paste -sd' ')
 if [ -z "$con" ]; then
-    if [ "$MODE" = check ]; then todo "no active NetworkManager connection on enp2s0"
-    else err "no active NetworkManager connection on enp2s0, address not set"; fi
+    if [ "$MODE" = check ]; then todo "no NetworkManager connection for enp2s0"
+    else err "no NetworkManager connection for enp2s0, address not set (nmcli con add type ethernet con-name enp2s0 ifname enp2s0)"; fi
 elif [ "$cur" = "manual $ENP2S0_ADDR" ]; then ok "NM '$con' static $ENP2S0_ADDR"
 elif [ "$MODE" = check ]; then todo "NM '$con' is '$cur'"
 else m=$(nmcli -g ipv4.method con show "$con"); a=$(nmcli -g ipv4.addresses con show "$con")
@@ -148,6 +159,19 @@ else m=$(nmcli -g ipv4.method con show "$con"); a=$(nmcli -g ipv4.addresses con 
          undo "nmcli con modify '$con' ipv4.method '${m:-link-local}' ipv4.addresses '$a'"
          did "NM '$con' static $ENP2S0_ADDR (effective next activation)"
      else err "nmcli could not modify '$con'"; fi; fi
+
+echo "[nic-prio]"
+for nic in enp1s0 enp2s0; do
+    con=$(nic_con "$nic"); p=$(nmcli -g connection.autoconnect-priority con show "$con" 2>/dev/null)
+    if [ -z "$con" ]; then
+        if [ "$MODE" = check ]; then todo "no NetworkManager connection for $nic"; else err "no NetworkManager connection for $nic"; fi
+    elif [ "$p" -ge "$NIC_PRIORITY" ]; then ok "NM '$con' goes first on $nic (priority $p)"
+    elif [ "$MODE" = check ]; then todo "NM '$con' has priority $p on $nic: a generic connection can take the NIC at boot"
+    elif nmcli con modify "$con" connection.autoconnect-priority "$NIC_PRIORITY"; then
+        undo "nmcli con modify '$con' connection.autoconnect-priority '$p'"
+        did "NM '$con' goes first on $nic (effective next boot)"
+    else err "nmcli could not modify '$con'"; fi
+done
 
 echo "[nm-hook]"
 if cmp -s "$HOOK_SRC" "$HOOK_DST" && [ "$(stat -c %U%a "$HOOK_DST")" = root755 ]; then ok "dispatcher hook installed"
